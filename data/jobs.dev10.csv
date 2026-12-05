@@ -1,0 +1,230 @@
+id,keyword,company,title,url,raw_text,deadline,crawled_at
+job-001,entry level,,數據分析實習生（Data Intern）,,"主要職責：
+協助進行數據提取、清理及初步分析
+支援儀表板和報告的開發
+參與團隊會議，提出數據驅動改進的建議
+與產品及業務團隊協作，了解基本分析需求
+記錄數據流程，維護數據字典
+
+入職要求：
+正修讀或剛完成計算機科學、統計學、數學、信息系統或相關領域學士學位
+具備SQL及至少一種編程語言（Python或R優先）的基本能力
+熟悉Excel及數據可視化概念
+學習能力強，對數據充滿好奇
+良好的英語及中文溝通能力
+有興趣連接技術分析與業務理解 – 願意學習數據如何支持產品決策
+
+我們提供：
+真實公司數據的實戰經驗
+資深數據人員指導
+協作支持的團隊文化
+
+申請方式：
+有興趣者請將履歷表及可實習時間電郵至。請註明實習期間及每週可工作天數。
+收集的個人資料僅用於招聘用途。",,2026-12-04
+job-002,entry level,SmartAge,IoT Development Engineer,,"As an IoT Development Engineer at SmartAge, you will be instrumental in designing and deploying robust IoT solutions that enhance elderly care through smart home systems and health monitoring technologies. Your work will focus on ESP32-based hardware integration, secure cloud communication, and seamless over-the-air (OTA) updates, directly contributing to our mission of revolutionizing elderly care with cutting-edge IoT innovations.
+
+Key Responsibilities:
+Develop and deploy firmware for ESP32 series microcontrollers
+Implement sensor integration and data collection systems
+Design and maintain secure communication protocols between devices and cloud platforms
+Develop and maintain Over-The-Air (OTA) update systems
+Collaborate with cross-functional teams to integrate IoT devices into existing platforms
+
+Qualifications:
+Education: Bachelor's degree, Master or PhD in Computer Science, Electronics Engineering, or related field
+Technical Skills:
+Proficiency in: C/C++ programming for embedded systems; ESP32 development frameworks (Platform IO, ESP-IDF, Arduino); Cloud databases, REST APIs and cloud platforms (Google, Azure, or similar)
+Better to have Experience with: Sensor interfaces; Security implementations for IoT devices; OTA update mechanisms; Knowledge of battery optimization techniques; Solid work experience on ESP-IDF
+Other Skills:
+Exceptional problem-solving abilities and attention to detail
+Strong interest in IoT security and best practices
+Experience with version control systems (Git)
+Ability to read and understand sensor datasheets
+Excellent communication skills to collaborate with technical and non-technical team members.",,2026-12-04
+job-003,entry level,,机器人算法工程师（嵌入式/运动控制）,,"工作内容：
+(1) 负责基于嵌入式平台（ARM）的传统算法和AI算法的开发和部署;
+(2) 负责机器人系统的运动控制和算法开发，完成不同操作任务（机械臂、灵巧手等）；
+(3) 负责传感器联合标定算法的设计与开发， 实现从原型机到量产爬坡；
+(4) 负责信号处理，包括数字滤波器设计，信号特征提取、多传感器融合等；
+(5) 负责算法在产品中的落地，优化算法效率，提升产品性能；
+(6) 负责相关技术专利的整理和起草。
+
+职位要求：
+(1) 本科及以上学历，计算机、电子信息、自动化、等相关专业；
+(2) 2年以上算法开发相关工作和实习经验；
+(3) 掌握C/C++/Python，具备嵌入式平台（ARM）算法部署经验；
+(4) 熟悉信号处理和数据分析（高噪声去除、频谱变换、多维度时序信号等）；
+(5) 熟悉机器学习框架和 ML 相关基础结构工具的使用经验；
+(6) 具备中英文书面及普通话口语沟通能力；
+(7) 须持有或能在入职前获取在香港合法工作的权利，工作地点在深圳市南山；
+(8) 优先考虑：参加过Robocon/RoboMaster等机器人大赛者；具有完整产品开发流程经验者；具备机器人行业经验者；熟悉触觉传感技术路线（电阻式、电容式、光学式、摩擦电式等）。",,2026-12-04
+job-004,entry level,,理财实习（在港学生）,,"工作要求：
+1、参与公司及团队的日常早会
+2、学习不同理财知识资讯，学习不同的理财产品工具
+3、设计不同理财方案并学习销售技巧
+4、学习接见客户的方法及注意细节等
+
+福利提供：
+-每个月最高5000的财务津贴
+-更深入更全面的学习理财投资知识，更深入了解香港金融职场
+-毕业后转全职可直接获得2万～5万每个月的财务津贴
+-时间自由
+
+入职要求：
+-在港修读硕士研究生
+-在读大学生
+
+崗位內容
+參與公司及團隊的日常早會，了解當日工作重點與市場動態，提升團隊協作與溝通能力
+系統學習各類理財知識與金融資訊，掌握不同理財產品的特性與應用場景
+在指導下設計適合不同客戶羣體的理財方案，並逐步理解資產配置與風險管理邏輯
+學習客戶接見流程、溝通技巧與服務細節，培養專業金融服務意識與職業素養
+協助團隊完成基礎資料整理與市場分析任務，積累實際金融業務操作經驗
+
+工作要求
+目前於香港修讀碩士研究生或大學生，持有效學生身份並能提供相關證明
+對金融理財領域有濃厚興趣，願意主動學習投資、保險、基金等相關知識
+具備基本的溝通能力與服務意識，能夠耐心傾聽客戶需求並準確表達建議
+需每月參與固定培訓及團隊活動，保持持續學習與成長狀態
+僅接受在讀學生申請，畢業後可根據表現優先轉爲全職理財顧問
+
+福利
+每月最高可獲5000港元財務津貼，按工作表現與任務完成度發放
+提供系統化理財投資培訓，深入掌握香港金融市場運作機制與實務技能
+深入了解本地金融職場文化，拓展行業人脈，爲職業發展奠定堅實基礎
+表現優異者畢業後轉爲全職，可直接獲得每月20,000至50,000港元財務津貼
+工作時間彈性安排，兼顧學業與實習，支持合理調班與遠程學習環節",,2026-12-04
+job-005,entry level,,Wealth Solutions Intern / Analyst,,"Key Responsibilities
+• Develop Client-Centric Wealth Solutions: Assist in formulating personalised financial strategies based on clients' objectives, risk appetite, and market conditions.
+• Conduct Business and Market Analysis: Analyse client portfolios, financial trends, and economic data to generate actionable insights and improve advisory outcomes.
+• Support Strategic Planning and Execution: Collaborate on business growth initiatives by identifying market opportunities, optimising client engagement, and supporting strategy rollout.
+• Prepare Professional Presentations and Reports: Create pitchbooks, financial models, and strategy proposals for internal and client-facing use, demonstrating both analytical and communication skills.
+• Enhance Relationship Management Capabilities: Learn consultative communication techniques to support long-term client relationships and ensure consistent service excellence.
+• Engage in Ongoing Learning and Development: Participate in structured training programs covering financial products, advisory frameworks, and business strategy modules.
+
+Who We're Looking For
+• Bachelor's degree (final-year students welcome), Master's degree is preferred
+• Strong interest in wealth management, financial planning, and business consulting
+• Analytical thinker with attention to detail and problem-solving skills
+• Excellent interpersonal and communication skills
+• Eager to learn, take initiative, and grow within a high-performance environment
+
+What We Offer
+Full-Time Program: High Earning Potential; Flexible Work Style; Elite Training System; Fast-Track Career Path; Exclusive Perks; Full Benefits
+Internship Program: Official Internship Certificate; Flexible Schedule; License Support; Return Offer Opportunity
+Reasons to join us: Rewarding career path; Full suite of digital tools; Personal development",,2026-12-04
+job-006,entry level,,Pre-Sales / Client Research Intern (KYB/KYC),,"Responsibilities:
+Client and Industry Research: Conduct research on target clients, key industries, and business use cases, including Know Your Business/Know Your Customer (KYB/KYC), credit risk management, supplier risk management, and cross-border business. Monitor market trends, industry developments, and relevant regulatory updates to support client analysis, business opportunity research, and meeting preparation.
+Pre-Sales Solutions and Proposal Support: Assist in preparing client presentations, business proposals, product overviews, and responses to Requests for Proposal (RFPs) and Requests for Information (RFIs). Consolidate product information, solution capabilities, and client use cases to help the team demonstrate product value and address client needs.
+Data Analysis and Proof-of-Concept Support: Support data organization, sample preparation, data match rate analysis, and basic analytical tasks using tools such as Excel. Assist with data preparation, result consolidation, and accuracy validation for Proof-of-Concept (POC) projects, while exploring opportunities to leverage AI tools for data processing and analysis.
+Client Meetings and Event Support: Assist in preparing presentations and supporting materials for client meetings, solution workshops, and industry events. Document meeting discussions, track follow-up actions, and support effective communication and coordination across teams.
+Knowledge Management and Process Improvement: Maintain and update standardized sales materials, product information, client case studies, and proposal templates.
+
+Requirements:
+Currently pursuing a Bachelor's or Master's degree in Business Administration, Finance, Economics, Data Analytics, or a related discipline. Preference will be given to undergraduate students in their third year or above.
+Available to work at least 3 days per week, with a preference for candidates who can commit to a consistent internship schedule.
+Proficient in Microsoft Office, with strong research, information organization, and basic data analysis skills. Familiarity with AI tools, SQL, or Python is a plus.
+Fluent in Cantonese, good written and verbal communication skills in both English and Chinese, with the ability to understand and summarize business information in both languages.
+Detail-oriented, well-organized, and responsible, with strong learning agility and teamwork skills. An interest in business data and analytics, financial services, or B2B solutions is an advantage.",,2026-12-04
+job-007,entry level,Wisers,AI Intern (LLM / Agent),,"About The Job
+Join our AI Team as a motivated AI Intern and contribute to hands-on projects built on large language models and AI agents. You will support the full AI development lifecycle, from concept to deployment. We welcome students currently pursuing, or recent graduates of, a Master's or PhD program who can commit a minimum of 20 hours per week and are eager to apply their academic knowledge to real-world challenges.
+
+Key Responsibilities
+Support the development, testing, and refinement of AI models and applications.
+Fine-tune and evaluate large language models (e.g., with LoRA) for text understanding and classification tasks.
+Build and maintain APIs and agent tools (e.g., MCP servers), and package and deploy services with Docker.
+Perform data analysis, preprocessing, and other technical tasks as needed.
+Document project progress, technical findings, and specifications for team review.
+Take part in team discussions and contribute ideas to improve project results.
+
+About You
+Current Master's or PhD student, or recent graduate, in Computer Science, Artificial Intelligence, or a related field.
+Strong foundational knowledge of AI concepts, including machine learning, natural language processing, and large language models (LLMs).
+Proficiency in programming, particularly Python.
+Excellent written and verbal communication skills, with the ability to explain complex technical concepts clearly.
+Solid research skills and a keen eye for detail.
+Ability to work independently, prioritize tasks, and manage time effectively.
+Collaborative attitude with strong interpersonal skills.
+
+Preferred Qualities & Qualifications
+Hands-on experience fine-tuning LLMs (e.g., LoRA / QLoRA).
+Experience with Docker and the Linux command line.
+Experience developing and maintaining APIs (e.g., FastAPI or Flask).
+Understanding of the Model Context Protocol (MCP) and agent frameworks or SDKs.
+Experience using AI coding assistants in day-to-day development.
+Experience analyzing social media data or working with social listening tools.
+Prior experience drafting technical documents or proposals.
+
+Work Arrangement
+Full-time or Part-time with minimum 20 hours per week commitment.",,2026-12-04
+job-008,entry level,China Mobile Hong Kong,Intern (Technical Stream),,"Department: Technical Stream
+In this position, you will:
+Mainly assist the department with daily operational tasks and workflows, such as handle administrative tasks (data entry, data generation & analysis)
+Conducting research/report
+Drafting documents and reviewing proposal in English/ Chinese
+Liaising with other departments
+Performing other ad hoc duties as assigned from time to time
+Candidates with a technical education background may be assigned to support the technical department with solution delivery/ data management/ processing tasks.
+
+To be successful in this position, you should meet the following requirements:
+Able to work 2 full day (9:00AM - 6:00PM) per week
+Good command of written Chinese & English
+Fields of study: Any discipline, candidates with technical stream is preferred
+Education level: Currently pursuing Bachelor/ Master Degree
+Meticulous and work independently
+Proficiency in MS Office & written Chinese
+
+What you enjoy: Meal allowance",,2026-12-04
+job-009,entry level,iGraph,Sandbox Platform Intern (AI infra),,"About iGraph
+iGraph was founded in October 2025 by a small team from Intel and Baidu. We build AI data infrastructure from firmware to tokens: host and BMC firmware, CXL memory, QLC storage on the AI data path, a cluster workload console, an LLM token gateway, and NBOX — secure, disposable MicroVM sandboxes for AI agents.
+
+What you'll do
+Build the sandbox control plane: multi-tenancy and the project / workspace model, quotas and authorization, templates and pools, the provisioning state machine, APIs / SDK / CLI, and integration with Kubernetes, RBAC, PostgreSQL, MinIO and Harbor.
+Build the sandbox runtime: Kata / microVM isolation backends, image and dependency management, network and filesystem isolation, creation in seconds, snapshot / suspend / resume, warm pools and reclamation.
+Scheduling and density: resource scheduling across the cluster, elasticity, priority and quotas, multi-tenant isolation, heterogeneous resource utilization, capacity and cost.
+Connect the agent toolchain: E2B-compatible interfaces, MCP / Skill / Tool integration, workspace persistence.
+Observability and evaluation: creation latency, success rate, resource consumption, failure attribution.
+Security and stability: identity, credentials, isolation boundaries, egress policy, audit and multi-tenant security.
+
+Technical Toolkit
+Languages: Go, Python and TypeScript as the main languages; C / Rust for the lower layers
+Systems: Linux — processes, filesystems, namespaces, cgroups
+Networking: TCP/IP, network namespaces, veth / bridge, CNI, VXLAN / overlay, NAT, egress policy
+Orchestration: Kubernetes — CRDs, controllers, operators
+Isolation: Kata Containers, microVMs (Firecracker / Cloud Hypervisor), containerd, gVisor, Wasm
+Observability: Prometheus, Grafana, OpenTelemetry
+
+Hiring Details & How to Apply
+Internship
+Eligibility: Current bachelor's / master's student
+Commitment: 3-5 days per week, 3-6 months, extendable
+Work authorization: Local student / internship visa / IANG
+GitHub / blog / technical notes welcome — this role is judged by what you have built, not just by your CV.",,2026-12-04
+job-010,entry level,CL Confidence,Marketing & Financial Wealth Management Intern,,"Company Overview
+CL Confidence Company Limited is a dynamic marketing and financial communications firm based in Causeway Bay, Hong Kong. We operate a unique integrated wealth ecosystem covering Hong Kong IPO corporate risk management and high-net-worth personal wealth planning.
+
+Role Overview
+We are recruiting a passionate Part-Time/Full-Time Marketing & Financial Management Intern to join our team. This hybrid role combines digital marketing & brand operation with Hong Kong capital market & wealth business exposure.
+
+Key Responsibilities
+• Participate in research on Hong Kong IPO market and corporate risk demand for listed companies, focusing on D&O insurance and board-level risk mitigation solutions
+• Assist in sorting corporate client profiles, investment reports and financial risk data
+• Support business development and resource expansion targeting enterprise owners and corporate directors
+• Track market wealth products and risk trends, and assist in high-end client after-sales service and portfolio follow-up
+
+Requirements
+• Current undergraduate / postgraduate student or fresh graduate, major in Marketing, Finance, Economics, Business Administration, Communications or related disciplines
+• Open to students from other majors with strong interest in Hong Kong capital markets and wealth management industry
+• Bilingual proficiency in written & spoken English and Chinese; fluent Cantonese is a strong plus
+• Familiar with social media operation and basic digital marketing logic; proficient in Word, Excel and PowerPoint
+• Good communication skills and team collaboration mindset, able to adapt to fast-paced Hong Kong work environment
+• Basic understanding of Hong Kong financial market trends is an advantage
+
+What We Offer
+1. Unique Dual-Track Industry Exposure
+2. Professional Systematic Training
+3. Competitive Remuneration & Performance Bonus
+4. Flexible Working Arrangement
+5. Elite Networking & Portfolio Building
+6. Career Development Opportunities: Outstanding interns will obtain official recommendation letters and full-time job referral opportunities upon graduation.",,2026-12-04

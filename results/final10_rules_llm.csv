@@ -1,0 +1,11 @@
+id,label_L,label_E,label_G,label_L_set,sys_L,sys_E,sys_G,sys_verdict,latency_ms,source,L_match,label_verdict
+job-031,LC,,,LC,LC,,,reject,862.8,rules+llm,True,reject
+job-032,LZ,,,LZ,,,,apply,427.0,rules+llm,False,apply
+job-033,LCP,ES,,LCP,LCP,,,apply,523.8,rules+llm,True,apply
+job-034,,,,,,,,apply,450.7,rules+llm,True,apply
+job-035,,,,,,,,apply,549.6,rules+llm,True,apply
+job-036,LC,,,LC,,,,apply,811.9,rules+llm,False,reject
+job-037,LZ,,,LZ,,,GX,reject,839.3,rules+llm,False,apply
+job-038,LM,ES,,LM,LM,,GF,apply,600.9,rules+llm,True,apply
+job-039,,,,,,,,apply,452.5,rules+llm,True,apply
+job-040,LZ,,GF,LZ,,,GF,apply,747.6,rules+llm,False,apply

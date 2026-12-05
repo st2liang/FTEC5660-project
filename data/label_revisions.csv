@@ -1,0 +1,5 @@
+﻿id,field,old,new,reason
+job-007,E_code,ER,EN,正文 'We do not provide visa sponsorship for this position' 属不提供担保（EN）
+job-008,G_code,G0,GY,正文 'This programme is open to 2026 graduates only' 限定 2026 届（GY），原记 G0
+job-010,G_code,G0,GX,正文 'Minimum of 3 years of relevant experience ... is required' 属经验门槛（GX），原记 G0
+job-025,G_code,GR,GX,编码手册：'Minimum 1 year' 属经验门槛（GX），原记 GR

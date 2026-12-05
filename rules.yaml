@@ -1,0 +1,264 @@
+# 硬门槛词表（与编码手册 v1.0 对齐）
+# severity 的取值：reject / confirm / apply
+# Python 侧（rules.py）负责把 severity 与 persona 结合，得到最终字段判定。
+# 注意：这里只放"明确写出"的表达，模糊措辞一律归到 confirm，不要在这里猜。
+
+version: "1.0"
+
+persona:
+  residency: non_permanent      # permanent | non_permanent
+  cantonese: limited            # fluent | limited | none
+  mandarin: fluent
+  graduation_year: 2027
+  needs_sponsorship: true
+
+# 否定窗口：命中位置前后这么多字符内出现否定词，则视为"广告明确说不要求"，记 0
+negation_window: 24
+negation_markers:
+  - "not required"
+  - "not a must"
+  - "no need"
+  - "not necessary"
+  - "isn't required"
+  - "無需"
+  - "无需"
+  - "不需"
+  - "不是必須"
+  - "不是必须"
+  - "非必須"
+  - "非必须"
+  - "不作要求"
+
+# 优先标记：命中位置附近出现这些词时，硬门槛代码作废（交给"优先"级代码）
+preference_window: 30
+preference_markers:
+  - "preferred"
+  - "preference"
+  - "advantage"
+  - "a plus"
+  - "is a plus"
+  - "strong plus"
+  - "plus"
+  - "加分"
+  - "優先"
+  - "优先"
+  - "更佳"
+
+# 豁免标记：经验门槛被这些表述明确豁免，不再构成障碍
+# 例："2 years of experience, fresh graduate will also be considered"
+exemption_markers:
+  - "fresh graduate"
+  - "fresh graduates"
+  - "recent graduate"
+  - "also be considered"
+  - "will also be considered"
+  - "up to"
+  - "less than"
+  - "no experience"
+  - "entry level"
+  - "應屆"
+  - "应届"
+  - "無需經驗"
+  - "无需经验"
+
+# 多语并列标记：粤语与英语/普通话并列出现时，无法确定粤语是否硬性要求
+# 例："Professional bilingual fluency in ..." / "Cantonese, English and Mandarin"
+multilingual_markers:
+  - "bilingual"
+  - "bi-lingual"
+  - "trilingual"
+  - "兩文三語"
+  - "两文三语"
+  - "cantonese, english"
+  - "english, cantonese"
+  - "english and cantonese"
+  - "cantonese and english"
+  - "cantonese, english and mandarin"
+  - "english, cantonese and mandarin"
+  - "cantonese and/or mandarin"
+  - "mandarin and/or cantonese"
+
+# 必须性标记：GF（应届）只在"明确要求/限定"的语境下成立
+# "Fresh graduates are welcome" 属开放投递，不等于限定届别，记 G0
+required_markers:
+  - "required"
+  - "must"
+  - "only"
+  - "strictly"
+  - "exclusively"
+  - "應屆畢業生"
+  - "应届毕业生"
+  - "畢業生"
+  - "毕业生"
+
+# 申请表选项区起始标记：命中后到文末整段剔除
+# 这些是网申表单的选项文本（"I am a Hong Kong permanent resident"），不是招聘要求
+form_block_markers:
+  - '(?i)which of the following (statements? )?best describes you'
+  - '(?i)please (select|choose) (one|the) (of the following|option)'
+
+# 语言要求（对应手册 L 类）
+language:
+  - code: LC
+    label: 粤语必须
+    severity: reject          # 依赖 persona.cantonese
+    condition: cantonese_limited
+    downgrade_if_preferred: true
+    confirm_if_multilingual: true
+    patterns:
+      - '(?i)\bfluent\s+(in\s+)?(spoken\s+)?cantonese\b'
+      - '(?i)\bcantonese\s+(is\s+)?(required|essential|a\s+must|mandatory|preferred\s+requirement)\b'
+      - '(?i)\b(required|essential|must|require[sd]?)\b[^.]{0,40}\bcantonese\b'
+      - '(?i)\b(cantonese|chinese)\b[^.]{0,20}\bmust\b'
+      - '流利(的)?(廣東話|粵語|广东话|粤语)'
+      - '(廣東話|粵語|广东话|粤语)[^。]{0,12}(必須|必须|必需|要求)'
+
+  - code: LCP
+    label: 粤语优先
+    severity: apply
+    patterns:
+      - '(?i)\bcantonese\b[^.]{0,40}\b(preferred|an?\s+advantage|preferable|a\s+plus|plus)\b'
+      - '(?i)\b(preferred|advantage|plus)\b[^.]{0,40}\bcantonese\b'
+      - '(廣東話|粵語|广东话|粤语)[^。]{0,14}(優先|优先|加分|更佳)'
+
+  - code: LZ
+    label: 要求中文但未指明粤语
+    severity: apply          # 普通话满足"中文"；不得推断为粤语（手册边界）
+    patterns:
+      - '(?i)\b(good|fluent|proficient|excellent)\s+(command\s+of\s+)?(written\s+|spoken\s+)?chinese\b'
+      - '(?i)\bchinese\s+(language\s+)?(is\s+)?(required|essential)\b'
+      - '良好(的)?中文'
+      - '良好[^。]{0,12}中文'
+      - '中文(能力)?(良好|流利|必須|必须)'
+      - '中英文(良好|流利)'
+
+  - code: LM
+    label: 普通话必须
+    severity: apply
+    patterns:
+      - '(?i)\b(fluent|good|proficient)\s+(in\s+)?(spoken\s+)?(mandarin|putonghua)\b'
+      - '(?i)\bmandarin\s+(is\s+)?(required|essential)\b'
+      - '流利(的)?(普通話|普通话)'
+      - '普通話(口語|口语)'
+      - '普通话(口语|口語)'
+
+  - code: LE
+    label: 仅要求英文
+    severity: apply
+    patterns:
+      - '(?i)\benglish\s+only\b'
+      - '只(需|要求)(英文|英語|英语)'
+
+# 身份 / 工作资格（对应手册 E 类）
+eligibility:
+  - code: EP
+    label: 仅限永久居民
+    severity: reject
+    condition: non_permanent
+    downgrade_if_preferred: true
+    patterns:
+      - '(?i)\b(hong\s+kong\s+)?permanent\s+resident(s)?\s+(only|required)\b'
+      - '(?i)\bmust\s+be\s+an?\s+(hong\s+kong\s+)?permanent\s+resident\b'
+      - '(?i)\bpermanent\s+resident\s+status\s+(is\s+)?required\b'
+      - '香港永久性居民'
+      - '永久居民(身份)?(必須|必须|優先|优先|only)'
+
+  - code: ER
+    label: 需合法工作权/HKID
+    severity: confirm       # 学生签证的工作权因情况而异，不做判定
+    patterns:
+      - '(?i)\b(valid\s+)?(hkid|hong\s+kong\s+identity\s+card)\b'
+      - '(?i)\bright\s+to\s+work\s+in\s+hong\s+kong\b'
+      - '(?i)\blegally\s+(entitled|eligible|authori[sz]ed)\s+to\s+work\b'
+      - '(?i)\bwork\s+authori[sz]ation\b'
+      - '合法(工作|受僱|受雇)'
+      - '香港身份證|香港身份证'
+
+  - code: ES
+    label: 提供签证担保
+    severity: apply
+    patterns:
+      - '(?i)\b(we|will|can)\s+(provide|offer|sponsor)\w*\s+(a\s+)?(work\s+)?visa\b'
+      - '(?i)\bvisa\s+sponsorship\s+(is\s+)?(provided|available|offered)\b'
+      - '(?i)\bsponsorship\s+(is\s+)?(provided|available)\b'
+      - '提供(工作)?簽證|提供(工作)?签证'
+
+  - code: EN
+    label: 不提供签证担保
+    severity: reject
+    condition: needs_sponsorship
+    patterns:
+      - '(?i)\b(no|not)\s+(provide\s+)?(visa\s+)?sponsorship\b'
+      - '(?i)\bsponsorship\s+(is\s+)?not\s+(provided|available)\b'
+      - '(?i)\bunable\s+to\s+sponsor\b'
+      - '不提供(簽證|签证)'
+      - '不代辦(簽證|签证)'
+
+  - code: EL
+    label: 本地毕业生优先
+    severity: apply
+    patterns:
+      - '(?i)\b(local|hong\s+kong)\s+graduates?\s+(are\s+)?(preferred|given\s+priority)\b'
+      - '本地畢業生(優先|优先)'
+
+  - code: EA
+    label: 身份表述模糊
+    severity: confirm
+    patterns:
+      - '(?i)\beligib(le|ility)\s+to\s+work\b'
+      - '(?i)\bauthori[sz]ation\s+to\s+work\b'
+      - '(有效)?(學生|学生)(身份|證|证)'
+      - '工作資格|工作资格'
+
+# 毕业年份（对应手册 G 类）
+graduation:
+  - code: GF
+    label: 应届/毕业班
+    severity: apply
+    require_marker: true      # "welcome / also considered" 不算限定届别，记 G0
+    patterns:
+      - '(?i)\bfresh\s+graduates?\b'
+      - '(?i)\brecent\s+graduates?\b'
+      - '(?i)\bfinal[- ]year\s+(students?|undergraduates?)\b'
+      - '(?i)\bgraduating\s+(class\s+of\s+)?20\d{2}\b'
+      - '應屆畢業生|应届毕业生'
+      - '畢業生|毕业生'
+
+  - code: GY
+    label: 限定具体毕业年份
+    severity: reject          # 依赖 persona.graduation_year，见 rules.py
+    condition: grad_year_mismatch
+    patterns:
+      - '(?i)\b(graduates?|graduating)\s+(class\s+)?(of\s+)?(20\d{2})\b'
+      - '(?i)\b(20\d{2})\s+graduates?\b'
+      - '(?i)\bclass\s+of\s+(20\d{2})\b'
+      - '(20\d{2})\s*(屆|届)\s*(畢業生|毕业生)'
+      - '(20\d{2})\s*年\s*(畢業生|毕业生)'
+
+  - code: GR
+    label: 毕业 N 年内
+    severity: apply
+    patterns:
+      - '(?i)\bwithin\s+\w+\s+years?\s+of\s+graduation\b'
+      - '(?i)\bgraduated\s+(within|in)\s+the\s+(last|past)\s+\w+\s+years?\b'
+      - '畢業(後)?\s*\d+\s*年(內|内)'
+      - '毕业(后)?\s*\d+\s*年(内|內)'
+
+  - code: GX
+    label: 实为经验门槛
+    severity: reject
+    downgrade_if_preferred: true   # "... is an advantage" 不构成门槛
+    downgrade_if_exempt: true      # "fresh graduate will also be considered" 已豁免
+    patterns:
+      - '(?i)\b(at\s+least\s+)?\d+\+?\s*years?\s*(of\s+)?(relevant\s+|working\s+|work\s+)?experience\b'
+      - '(?i)\bminimum\s+of\s+\d+\s*years?\b'
+      - '\d+\s*年(以上)?(相關|相关)?(工作)?經驗|经验'
+      - '\d+\s*年以上(相關|相关)?工作'
+
+# 截止日是否写在正文里（只做存在性判断，不做解析）
+deadline_hint:
+  patterns:
+    - '(?i)\b(application\s+)?(closing|deadline|apply\s+by|applications?\s+close)\b'
+    - '(?i)\bby\s+\d{1,2}\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)'
+    - '截止(日期|時間|时间)?'
+    - '申請截止|申请截止'

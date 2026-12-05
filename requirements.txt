@@ -1,0 +1,6 @@
+pandas>=2.1
+PyYAML>=6.0
+streamlit>=1.30
+httpx>=0.26
+pytest>=7.4
+pymupdf>=1.24

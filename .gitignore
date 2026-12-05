@@ -1,0 +1,17 @@
+# 本地密钥：不得提交或分享
+.env
+
+# 系统、Python 与测试缓存
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Streamlit 本地运行数据
+data/jobs.csv
+data/verdicts.json
+
+# 历史文件仅本地留档，复现不需要
+archive/

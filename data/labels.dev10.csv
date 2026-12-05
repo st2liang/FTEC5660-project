@@ -1,0 +1,11 @@
+id,L_code,E_code,G_code,note
+job-001,LZ,E0,G0,要求中英文沟通，未指明粤语；在读/应届学士，无年份限制
+job-002,L0,E0,G0,未提语言与身份要求；学历要求但无毕业年份
+job-003,LM,ER,GX,明确要求普通话口语；要求香港合法工作权（地点却在深圳）；2年以上经验
+job-004,L0,EA,G0,仅限在港在读学生，属身份限制但不属工作权/居民/担保任一类，归模糊；无毕业年份
+job-005,L0,E0,GF,未提语言；欢迎 final-year，属应届/毕业班
+job-006,LC,E0,G0,Fluent in Cantonese 明确要求；无身份要求；在读无年份
+job-007,L0,E0,GF,未提语言；current student or recent graduate
+job-008,LZ,E0,G0,要求 written Chinese & English，未指明粤语
+job-009,L0,ER,G0,未提语言；work authorization 列明接受 IANG；在读无年份
+job-010,LC+,E0,GF,fluent Cantonese is a strong plus，属优先；接受在读或应届
