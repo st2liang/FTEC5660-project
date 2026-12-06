@@ -178,6 +178,4 @@ result.md              结果、归因与局限
 - 画像保存在当前会话，不做画像落盘、投递状态跟踪或人工改判留痕。
 - 不抓取 JobsDB/LinkedIn，不处理扫描件，不做网申代投。
 
-## 9. 分享给组员
 
-复现所需的是代码、`requirements.txt`、规范 `data/`、当前 `results/`、`README.md` 和 `result.md`。建议通过 Git 分享，或打包时排除 `.env`、`archive/`、缓存、虚拟环境及本地运行文件；`.gitignore` 已覆盖这些项目。
