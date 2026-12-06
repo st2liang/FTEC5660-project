@@ -1,0 +1,11 @@
+[theme]
+base = "light"
+primaryColor = "#257de0"
+textColor = "#191919"
+secondaryBackgroundColor = "#f4f6f9"
+
+[client]
+toolbarMode = "viewer"     # 隐藏 Deploy 按钮和开发者菜单，录 demo 更干净
+
+[browser]
+gatherUsageStats = false

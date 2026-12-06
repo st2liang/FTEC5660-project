@@ -1,6 +1,7 @@
 pandas>=2.1
 PyYAML>=6.0
-streamlit>=1.30
+streamlit>=1.36  # st.navigation / st.Page
 httpx>=0.26
+altair>=5.0
 pytest>=7.4
 pymupdf>=1.24

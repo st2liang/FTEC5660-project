@@ -54,3 +54,40 @@ def test_ics_contains_event():
     out = plan_mod.build_plan(rows, TODAY)
     ics = plan_mod.to_ics(out)
     assert "BEGIN:VEVENT" in ics and "DTSTART;VALUE=DATE:20261205" in ics
+
+
+def test_rolling_bucket_gets_target_date():
+    rows = [
+        {"id": "a", "verdict": "apply", "deadline": "not stated", "crawled_at": "2026-11-20"},
+        {"id": "b", "verdict": "confirm", "deadline": "2026-12-03"},
+    ]
+    built = plan_mod.build_plan(rows, TODAY, rolling_days=14)
+    by_id = {x["id"]: x for x in built["scheduled"]}
+    assert by_id["a"]["bucket"] == "rolling"
+    assert by_id["a"]["due"] == dt.date(2026, 12, 4)
+    assert by_id["b"]["bucket"] == "deadline"
+    assert built["needs_deadline"] == []
+    assert built["counts"]["rolling"] == 1
+
+
+def test_rolling_target_never_in_past():
+    rows = [{"id": "a", "verdict": "apply", "deadline": "", "crawled_at": "2026-10-01"}]
+    built = plan_mod.build_plan(rows, TODAY, rolling_days=14)
+    assert built["scheduled"][0]["due"] == TODAY
+
+
+def test_default_still_needs_deadline():
+    rows = [{"id": "a", "verdict": "apply", "deadline": "not stated"}]
+    assert len(plan_mod.build_plan(rows, TODAY)["needs_deadline"]) == 1
+
+
+def test_rolling_spread_respects_daily_capacity():
+    rows = [{"id": f"r{i}", "verdict": "apply", "deadline": "", "crawled_at": "2026-11-28"} for i in range(5)]
+    rows.append({"id": "d", "verdict": "apply", "deadline": "2026-11-28"})
+    built = plan_mod.build_plan(rows, TODAY, rolling_days=14, per_day=2)
+    per_day = {}
+    for x in built["scheduled"]:
+        per_day[x["due"]] = per_day.get(x["due"], 0) + 1
+    assert max(per_day.values()) <= 2
+    assert per_day[TODAY] == 2  # 截止日岗位占 1 个位置
+    assert all(not x.get("late") for x in built["scheduled"])

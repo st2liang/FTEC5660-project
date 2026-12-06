@@ -15,3 +15,6 @@ data/verdicts.json
 
 # 历史文件仅本地留档，复现不需要
 archive/
+
+# 本地画像
+data/profile.json

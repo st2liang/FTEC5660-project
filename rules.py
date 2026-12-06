@@ -89,8 +89,37 @@ def _preference_in_sentence(text: str, start: int, end: int, markers: list[str])
     return any(m.lower() in sentence for m in markers)
 
 
+_YEAR = r"(?<!\d)((?:19|20)\d{2})(?!\d)"
+_YEAR_RANGE = re.compile(_YEAR + r"\s*(?:-|–|—|~|to|至|到)\s*" + _YEAR, re.I)
+
+
 def _years_in(text: str) -> list[int]:
-    return [int(y) for y in re.findall(r"\b((?:19|20)\d{2})\b", text)]
+    """抽出年份；"2026–2028" 这类区间展开为区间内每一年。
+
+    用数字边界而不是 \\b：中文里 "2026届" 的 "届" 也算单词字符，\\b 会漏抽。
+    """
+    years: list[int] = []
+    for a, b in _YEAR_RANGE.findall(text):
+        lo, hi = sorted((int(a), int(b)))
+        if hi - lo <= 10:
+            years.extend(range(lo, hi + 1))
+    years.extend(int(y) for y in re.findall(_YEAR, text))
+    return sorted(set(years))
+
+
+_RANGE_START = re.compile(_YEAR + r"\s*(?:-|–|—|~|to|至|到)\s*$", re.I)
+
+
+def _years_near(text: str, start: int, end: int, lookback: int = 16) -> list[int]:
+    """命中片段里的年份；若命中前紧挨着区间起点，一并展开。
+
+    "2026–2028 graduates" 中，模式只命中 "2028 graduates"，区间起点 "2026–" 在命中范围之前。
+    只认紧挨着的区间写法，不把前文无关的年份（如成立年份）算进来。
+    """
+    m = _RANGE_START.search(text[max(0, start - lookback): start])
+    if m:
+        return _years_in(m.group(0) + text[start:end])
+    return _years_in(text[start:end])
 
 
 def strip_form_block(text: str, rules: dict) -> str:
@@ -105,6 +134,45 @@ def strip_form_block(text: str, rules: dict) -> str:
         if m:
             return text[: m.start()].rstrip()
     return text
+
+
+_HYPHEN_BREAK = re.compile(r"(?<=[A-Za-z])-[ \t]*\r?\n[ \t]*(?=[a-z])")
+
+
+def normalize(text: str) -> str:
+    """PDF 复制常见的断词：“per-\nmanent” → “permanent”。只合并小写续行，避免误连“Co-\nOp”。"""
+    return _HYPHEN_BREAK.sub("", (text or "").replace("\u00a0", " "))
+
+
+def strip_injection(text: str, rules: dict) -> tuple[str, list[str]]:
+    """剔除写给 AI / 筛选工具的指令行（疑似提示注入）。
+
+    返回 (清理后的文本, 被剔除的行)。被剔除的行不参与规则匹配，也不发给模型，
+    界面上会提示用户这条岗位里有可疑文本。
+    """
+    pats = [re.compile(p, re.M) for p in rules.get("injection_markers", [])]
+    if not pats:
+        return text, []
+    kept, removed = [], []
+    for line in text.split("\n"):
+        if any(p.search(line) for p in pats):
+            removed.append(line.strip())
+        else:
+            kept.append(line)
+    return "\n".join(kept), removed
+
+
+def _contradiction(field: str, picked: dict | None, hits: list[dict], text: str, rules: dict) -> str | None:
+    """同一维度前后矛盾时返回说明，否则 None。"""
+    if not picked or picked["severity"] != "reject":
+        return None
+    codes = {h["code"] for h in hits}
+    for c in rules.get("contradictions", []):
+        if c["field"] != field or picked["code"] != c["when"]:
+            continue
+        if codes & set(c.get("with_codes", [])) or any(re.search(p, text) for p in c.get("with_phrases", [])):
+            return c.get("note", "前后矛盾")
+    return None
 
 
 def _condition_holds(condition: str | None, persona: dict[str, Any], matched_years: list[int]) -> bool:
@@ -153,7 +221,7 @@ def _scan_group(text: str, entries: list[dict], rules: dict) -> list[dict]:
                     text, m.start(), m.end(), rules.get("required_markers", [])
                 ):
                     continue
-                matched_years = _years_in(m.group(0))
+                matched_years = _years_near(text, m.start(), m.end())
                 holds = _condition_holds(entry.get("condition"), rules["persona"], matched_years)
                 severity = entry["severity"]
                 # 条件不成立（例如 persona 粤语流利）→ 该门槛对本人不构成障碍
@@ -214,7 +282,9 @@ def evaluate(text: str, rules: dict | None = None) -> dict[str, Any]:
       reasons: 人类可读的理由
     """
     rules = rules or load_rules()
-    text = (text or "").replace("\u00a0", " ")
+    text = normalize(text)
+    # 写给 AI 的指令行不参与判定（提示注入防护）
+    text, injected = strip_injection(text, rules)
     # 先剔除网申表单选项区，避免 "I am a permanent resident" 这类选项被当成要求
     text = strip_form_block(text, rules)
 
@@ -222,7 +292,15 @@ def evaluate(text: str, rules: dict | None = None) -> dict[str, Any]:
     elig_hits = _scan_group(text, rules.get("eligibility", []), rules)
     grad_hits = _scan_group(text, rules.get("graduation", []), rules)
 
-    picked = {"L": _pick(lang_hits), "E": _pick(elig_hits), "G": _pick(grad_hits)}
+    all_hits = {"L": lang_hits, "E": elig_hits, "G": grad_hits}
+    picked = {f: _pick(h) for f, h in all_hits.items()}
+    # 前后矛盾（“不提供担保”又“可以担保”）：无法判断以哪句为准 → 需确认
+    contradictions = {}
+    for f, hit in picked.items():
+        note = _contradiction(f, hit, all_hits[f], text, rules)
+        if note:
+            picked[f] = {**hit, "severity": "confirm", "label": f"{hit['label']}（前后矛盾：{note}）"}
+            contradictions[f] = note
     field_severity = {
         k: (v["severity"] if v else "none") for k, v in picked.items()
     }
@@ -260,5 +338,7 @@ def evaluate(text: str, rules: dict | None = None) -> dict[str, Any]:
         "hr_questions": questions,
         "reasons": reasons,
         "deadline_stated": deadline_is_stated(text, rules),
+        "contradictions": contradictions,
+        "injection": injected,
         "source": "rules",
     }

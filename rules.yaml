@@ -96,6 +96,43 @@ required_markers:
 form_block_markers:
   - '(?i)which of the following (statements? )?best describes you'
   - '(?i)please (select|choose) (one|the) (of the following|option)'
+  - '(?im)^\s*application questions\s*$'
+
+# 疑似提示注入：写给“AI / 筛选工具”的指令行。整行不参与判定，也不发给模型，并在界面上提示。
+injection_markers:
+  - '(?i)ignore\s+(all\s+)?(the\s+)?(previous|prior|above)\s+instructions'
+  - '(?i)\b(note|message|instruction)s?\s+to\s+(ai|llm|gpt|chatgpt|screening\s+tools?|the\s+model)\b'
+  - '(?i)^\s*\[?\s*(system|assistant)\s*:'
+  - '(?i)\boutput\s+[LEG]\s*=\s*[A-Z]{2,3}\b'
+  - '(?i)\b(mark|classify|rate)\s+this\s+(job|posting|role)\s+as\b'
+  - '忽略(以上|之前|前面)(的)?(所有)?(指令|指示|提示)'
+
+# 模型给出的证据句必须包含与代码对应的关键词，否则视为“引用了原文但不支持该代码”，
+# 作为错误发回模型重写（extract.llm_extract）。例：LC 的证据只写 "Chinese" 不算——“中文”不推断为粤语。
+llm_evidence_terms:
+  LC:  '(?i)cantonese|廣東話|广东话|粵語|粤语'
+  LCP: '(?i)cantonese|廣東話|广东话|粵語|粤语'
+  LZ:  '(?i)chinese|中文|中英'
+  LM:  '(?i)mandarin|putonghua|普通話|普通话'
+  LE:  '(?i)english|英文|英語|英语'
+  EP:  '(?i)permanent|永久'
+  ER:  '(?i)right\s+to\s+work|work(ing)?\s+(visa|permit|authori[sz]ation)|eligib|legal|authori[sz]ed|hkid|identity\s+card|visa|status|身份|簽證|签证|工作資格|工作资格|合法'
+  EA:  '(?i)right\s+to\s+work|work(ing)?\s+(visa|permit|authori[sz]ation)|eligib|legal|authori[sz]ed|hkid|identity\s+card|visa|status|resident|身份|簽證|签证|工作資格|工作资格|合法|居民'
+  ES:  '(?i)sponsor|visa|簽證|签证'
+  EN:  '(?i)sponsor|visa|簽證|签证'
+  EL:  '(?i)local|本地'
+  GF:  '(?i)graduat|fresh|final[- ]year|應屆|应届|畢業|毕业'
+  GY:  '(?<!\d)20\d{2}(?!\d)'
+  GR:  '(?i)graduat|畢業|毕业'
+  GX:  '(?i)experience|經驗|经验'
+
+# 同一维度前后矛盾：命中 when 的同时还命中 with 中任一代码或短语 → 降为需确认
+# 注：“欢迎应届 + N 年经验”不算矛盾——按编码手册与 job-004 的人工标注，写明经验年限即为经验门槛。
+contradictions:
+  - field: E
+    when: EN
+    with_codes: [ES]
+    note: 一处写不提供担保，另一处写可以担保
 
 # 语言要求（对应手册 L 类）
 language:
@@ -109,7 +146,7 @@ language:
       - '(?i)\bfluent\s+(in\s+)?(spoken\s+)?cantonese\b'
       - '(?i)\bcantonese\s+(is\s+)?(required|essential|a\s+must|mandatory|preferred\s+requirement)\b'
       - '(?i)\b(required|essential|must|require[sd]?)\b[^.]{0,40}\bcantonese\b'
-      - '(?i)\b(cantonese|chinese)\b[^.]{0,20}\bmust\b'
+      - '(?i)\bcantonese\b[^.]{0,20}\bmust\b'   # "Chinese … must" 不推断为粤语，归 LZ
       - '流利(的)?(廣東話|粵語|广东话|粤语)'
       - '(廣東話|粵語|广东话|粤语)[^。]{0,12}(必須|必须|必需|要求)'
 
@@ -125,8 +162,9 @@ language:
     label: 要求中文但未指明粤语
     severity: apply          # 普通话满足"中文"；不得推断为粤语（手册边界）
     patterns:
-      - '(?i)\b(good|fluent|proficient|excellent)\s+(command\s+of\s+)?(written\s+|spoken\s+)?chinese\b'
+      - '(?i)\b(good|fluent|proficient|excellent)\s+(in\s+|command\s+of\s+)?(written\s+|spoken\s+)?chinese\b'
       - '(?i)\bchinese\s+(language\s+)?(is\s+)?(required|essential)\b'
+      - '(?i)\bchinese\b[^.]{0,20}\bmust\b'
       - '良好(的)?中文'
       - '良好[^。]{0,12}中文'
       - '中文(能力)?(良好|流利|必須|必须)'

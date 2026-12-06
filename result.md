@@ -93,13 +93,44 @@
 5. **LLM 稳定性与成本**：真实 LLM 需要密钥、网络和额度。`temperature=0` 只能减少采样随机性，不能保证服务升级或跨时间运行完全一致。
 6. **产品功能边界**：没有 OCR、爬虫、画像落盘、投递状态留痕和滚动招聘三桶排期；当前排期是基于已给截止日的排序与冲突提示。
 
+## 6.1 压力测试（stress20）
+
+`data/stress20.csv` 是团队自写的 20 条边界用例，覆盖中英混写、繁体、简体、含糊的“Chinese / 中文”、否定与优先措辞、前后矛盾、提示注入、PDF 断行、申请表块、毕业年份区间和极短文本；预期结论按编码手册、默认画像给出。
+
+- 首次运行纯规则 14 / 20 通过。
+- 规则层修复三处：担保表述前后矛盾 → 需确认；写给 AI 的指令行不参与判定、不发给模型；PDF 断词先合并。另将 2 条预期按编码手册改正（“Chinese”不推断为粤语；“欢迎应届”不豁免写明的经验年限，与 job-004 人工标注一致），1 条用例去掉多语并列干扰。
+- 修复后 20 / 20，并纳入 `tests/test_stress.py`。dev10 / analysis30 / final10 三组指标修复前后不变。
+- 曾尝试把“欢迎应届 + N 年经验”也判为矛盾，会把 job-004（人工标注 GX，不符合）改成需确认、使 analysis30 一致率降到 70.0%，因此撤回。
+
+这组用例由团队编写、并据此修过规则，只能说明“已知写法不会再退化”，不能作为泛化证据。
+
+## 6.2 自我纠错循环的真实运行（DeepSeek deepseek-chat，2026-12-06）
+
+第一版循环只核验“引用是否逐字出现在原文中”。真实运行 60 条（40 条标注数据 + 20 条压力测试）**一次重试都没有触发**——模型的引用都在原文里；但 analysis30 上有 10 个岗位被模型推到“需确认”，全部是“引用存在、却不支持该代码”，例如以 “Tertiary education with good academic achievement…” 作为“仅限永久居民”的证据，以 “Excellent command of written and spoken Chinese” 作为“粤语必须”的证据（编码手册明确“中文”不推断为粤语）。
+
+因此加入**引用相关性检查**：证据句必须包含该代码对应的关键词（`rules.yaml` 的 `llm_evidence_terms`），不满足即作为错误发回模型重写。加入后：
+
+| 数据 | 模式 | 一致率 | 需确认占比 | 误杀率 | 应拒召回 |
+|---|---|---:|---:|---:|---:|
+| analysis30 | 纯规则 | **73.3%** | 23.3% | 0.0% | 54.5% |
+| analysis30 | 规则 + LLM（循环前快照） | 56.7% | 46.7% | 0.0% | 54.5% |
+| analysis30 | 规则 + LLM（循环，仅逐字核验） | 53.3% | 53.3% | 0.0% | 54.5% |
+| analysis30 | 规则 + LLM（循环 + 相关性检查） | 60.0% | 36.7% | 0.0% | 54.5% |
+| final10 | 纯规则 | 80.0% | 0.0% | 12.5% | 50.0% |
+| final10 | 规则 + LLM（循环 + 相关性检查） | 80.0% | 10.0% | 12.5% | 50.0% |
+
+- 40 条标注数据中 17 条触发了重试，17 条都在一次重试内改正，没有落到“重试后仍无法核验”。压力测试 20 条中 4 条触发重试，最终 20 / 20。
+- 剩余 5 个被模型改为“需确认”的岗位，模型都把三语并列（如“粵語、英語、普通話”）读作“粤语必须”。按编码手册这类写法本就有歧义，暂不再加规则压制。
+- 结论不变：LLM 路径仍未超过纯规则，误杀率和召回不变，主要作用是把一部分岗位推向“需确认”。演示与默认模式仍以规则层为主。
+- 每次运行有采样差异（temperature=0 也不保证逐字一致），以上为单次运行；逐条结果见 `results/*_rules_llm_loop.csv`。
+
 ## 7. 结果文件说明
 
 | 保留文件 | 用途 |
 |---|---|
 | `results/analysis30_baseline_rules.csv` | 最初修复前的 30 条规则基线 |
 | `results/analysis30_rules.csv` | 当前 30 条纯规则逐条结果 |
-| `results/analysis30_rules_llm.csv` | 当前 30 条规则 + 真实 LLM 快照 |
+| `results/analysis30_rules_llm.csv` | 30 条规则 + 真实 LLM 快照（自我纠错循环加入之前，需重跑） |
 | `results/final10_rules.csv` | 当前 10 条纯规则逐条结果 |
 | `results/final10_rules_llm.csv` | 当前 10 条规则 + 真实 LLM 快照 |
 
@@ -119,7 +150,7 @@ python eval.py --jobs data/jobs.analysis30.csv --labels data/labels.analysis30.c
 python eval.py --jobs data/jobs.final10.csv --labels data/labels.final10.csv --offline --repeat 5
 ```
 
-当前应通过 21 个测试。纯规则是确定性的，重复 5 次一致性应为 100%；耗时随运行环境变化。需要重新生成逐条 CSV 时添加 `--dump`，例如：
+当前应通过 69 个测试。纯规则是确定性的，重复 5 次一致性应为 100%；耗时随运行环境变化。需要重新生成逐条 CSV 时添加 `--dump`，例如：
 
 ```bash
 python eval.py --jobs data/jobs.analysis30.csv --labels data/labels.analysis30.csv --offline --dump results/analysis30_rules.csv

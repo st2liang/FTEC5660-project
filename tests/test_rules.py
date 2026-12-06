@@ -94,3 +94,31 @@ def test_negation_does_not_create_requirement(R):
 def test_deadline_hint(R):
     assert rules_mod.deadline_is_stated("Applications close 20 December 2026.", R) is True
     assert rules_mod.deadline_is_stated("The role supports trade settlement.", R) is False
+
+
+# ---- 误杀回归：年份区间、中文年份、"Chinese … must" ----
+
+def test_year_range_includes_persona_year(R):
+    out = v("This programme is open to 2026–2028 graduates.", R)
+    assert out["G"] == "GY"
+    assert out["verdict"] == "apply"
+
+
+def test_year_range_excluding_persona_year_is_reject(R):
+    out = v("This programme is open to 2025-2026 graduates.", R)
+    assert out["verdict"] == "reject"
+
+
+def test_chinese_year_is_extracted(R):
+    assert v("招聘2026届毕业生。", R)["verdict"] == "reject"
+    assert v("招聘2027届毕业生。", R)["verdict"] == "apply"
+
+
+def test_chinese_must_is_not_cantonese(R):
+    out = v("Chinese is a must for this role.", R)
+    assert out["L"] == "LZ"
+    assert out["verdict"] == "apply"
+
+
+def test_cantonese_must_still_reject(R):
+    assert v("Cantonese is a must for this role.", R)["L"] == "LC"
