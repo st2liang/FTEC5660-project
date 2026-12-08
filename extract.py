@@ -19,6 +19,8 @@ from typing import Any, Callable
 import httpx
 
 import rules as rules_mod
+from i18n import T
+
 
 def _load_dotenv(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")) -> None:
     """读取仓库根目录的 .env（已被 .gitignore 排除）。已有的环境变量优先，不覆盖。"""
@@ -103,8 +105,17 @@ Posting:
 
 MAX_RETRIES = 2
 FIELD_KEY = {"L": "language", "E": "eligibility", "G": "graduation"}
-FIELD_CN = {"L": "language", "E": "eligibility", "G": "graduation"}
-VERDICT_CN = {"apply": "Apply", "confirm": "Check first", "reject": "Not eligible"}
+# 抽取轨迹（后台“抽取过程”页）的显示文字，跟随界面语言
+_FIELD_NAME = {"L": ("language", "语言"), "E": ("eligibility", "身份/签证"), "G": ("graduation", "毕业年份")}
+_VERDICT_NAME = {"apply": ("Apply", "可投"), "confirm": ("Check first", "需确认"), "reject": ("Not eligible", "不符合")}
+
+
+def _f(field: str) -> str:
+    return T(*_FIELD_NAME[field])
+
+
+def _v(verdict: str) -> str:
+    return T(*_VERDICT_NAME[verdict])
 
 LLMFn = Callable[[list], dict]
 
@@ -222,12 +233,13 @@ def llm_extract(text: str, rules: dict, llm_fn: LLMFn | None = None,
         attempts = attempt + 1
         raw = fn(messages)
         if raw and "_error" in raw:
-            trace.append(_step("llm", f"Call {attempts} failed", raw["_error"][:200], "fail"))
+            trace.append(_step("llm", T(f"Call {attempts} failed", f"第 {attempts} 次调用失败"), raw["_error"][:200], "fail"))
             break
         claimed = {f: raw.get(f) for f in FIELD_KEY if raw and raw.get(f)} if raw and "_bad_json" not in raw else {}
-        trace.append(_step("llm", f"Extraction attempt {attempts}",
-                           "Model proposed: " + (", ".join(f"{f}={c}" for f, c in claimed.items()) or "null for all three fields")
-                           if raw and "_bad_json" not in raw else "The response was not valid JSON"))
+        trace.append(_step("llm", T(f"Extraction attempt {attempts}", f"第 {attempts} 次抽取"),
+                           T("Model proposed: ", "模型给出：")
+                           + (", ".join(f"{f}={c}" for f, c in claimed.items()) or T("null for all three fields", "三个维度均为 null"))
+                           if raw and "_bad_json" not in raw else T("The response was not valid JSON", "返回的不是合法 JSON")))
         out, problems = _check(raw, text, rules)
         if out:
             # 已经核验通过的维度保留下来，后续轮次只补不覆盖
@@ -239,11 +251,11 @@ def llm_extract(text: str, rules: dict, llm_fn: LLMFn | None = None,
         problems = [p for p in problems if not (p["field"] and kept[p["field"]])]
         ok_fields = [f for f in FIELD_KEY if kept[f]]
         if not problems:
-            trace.append(_step("verify", "Verification passed",
-                               ("Verified: " + ", ".join(f"{FIELD_CN[f]} {kept[f]}" for f in ok_fields))
-                               if ok_fields else "No quotes to verify"))
+            trace.append(_step("verify", T("Verification passed", "核验通过"),
+                               (T("Verified: ", "已核验：") + T(", ", "、").join(f"{_f(f)} {kept[f]}" for f in ok_fields))
+                               if ok_fields else T("No quotes to verify", "没有需要核验的引用")))
             break
-        trace.append(_step("verify", f"Verification found {len(problems)} problem(s)",
+        trace.append(_step("verify", T(f"Verification found {len(problems)} problem(s)", f"核验发现 {len(problems)} 个问题"),
                            "; ".join(p["msg"] for p in problems), "warn"))
         if attempt < max_retries:
             messages = messages + [
@@ -251,7 +263,8 @@ def llm_extract(text: str, rules: dict, llm_fn: LLMFn | None = None,
                  if raw and "_bad_json" not in raw else str((raw or {}).get("_bad_json", ""))},
                 {"role": "user", "content": _feedback(problems)},
             ]
-            trace.append(_step("retry", "Sent the errors back to the model to rewrite", f"Retry {attempt + 1}/{max_retries}", "warn"))
+            trace.append(_step("retry", T("Sent the errors back to the model to rewrite", "把错误发回模型，要求重写"),
+                              T(f"Retry {attempt + 1}/{max_retries}", f"第 {attempt + 1}/{max_retries} 次重试"), "warn"))
 
     unresolved = []
     if problems and problems[0]["kind"] != "error":
@@ -259,11 +272,13 @@ def llm_extract(text: str, rules: dict, llm_fn: LLMFn | None = None,
             if p["field"] and p["kind"] in ("quote", "relevance") and _severity_of(p["code"], p["field"], rules) == "confirm":
                 unresolved.append({"field": p["field"], "code": p["code"]})
         if unresolved:
-            trace.append(_step("downgrade", "Still unverified after retries",
-                               "These fields may hold a requirement but have no supporting quote; ask HR: "
-                               + ", ".join(f"{FIELD_CN[u['field']]} {u['code']}" for u in unresolved), "warn"))
+            trace.append(_step("downgrade", T("Still unverified after retries", "重试后仍无法核验"),
+                               T("These fields may hold a requirement but have no supporting quote; ask HR: ",
+                                 "以下维度可能有门槛但拿不到原文，交给你问 HR：")
+                               + T(", ", "、").join(f"{_f(u['field'])} {u['code']}" for u in unresolved), "warn"))
         elif problems:
-            trace.append(_step("downgrade", "Still unverified after retries", "These outputs do not affect the result and were dropped", "warn"))
+            trace.append(_step("downgrade", T("Still unverified after retries", "重试后仍无法核验"),
+                               T("These outputs do not affect the result and were dropped", "这些输出不影响结论，已丢弃"), "warn"))
     failed = bool(trace) and trace[0]["status"] == "fail" and not any(kept[f] for f in FIELD_KEY)
     return {"result": None if failed else kept, "unresolved": unresolved, "trace": trace, "attempts": attempts}
 
@@ -305,13 +320,15 @@ def _compare(base: dict, llm: dict | None) -> dict[str, list[str]]:
 def _rules_steps(base: dict) -> list[dict]:
     steps = []
     if base.get("injection"):
-        steps.append(_step("guard", f"Removed {len(base['injection'])} line(s) that look like prompt injection",
-                           "Not used for the decision and not sent to the model: " + " | ".join(l[:80] for l in base["injection"]), "warn"))
+        n_inj = len(base["injection"])
+        steps.append(_step("guard", T(f"Removed {n_inj} line(s) that look like prompt injection", f"剔除 {n_inj} 行疑似提示注入"),
+                           T("Not used for the decision and not sent to the model: ", "这些行不参与判定，也不发给模型：") + " | ".join(l[:80] for l in base["injection"]), "warn"))
     hits = [f"{f}={base[f]}" for f in ("L", "E", "G") if base.get(f)]
-    detail = ("Matched: " + ", ".join(hits) if hits else "No requirement phrases matched") + f"; rule result: {VERDICT_CN[base['verdict']]}"
+    detail = ((T("Matched: ", "命中：") + ", ".join(hits)) if hits else T("No requirement phrases matched", "没有命中任何门槛词")) \
+        + T(f"; rule result: {_v(base['verdict'])}", f"；规则结论：{_v(base['verdict'])}")
     if base.get("contradictions"):
-        detail += "; contradiction → Check first: " + ", ".join(base["contradictions"].values())
-    steps.append(_step("rules", "Rule scan", detail))
+        detail += T("; contradiction → Check first: ", "；前后矛盾 → 需确认：") + ", ".join(base["contradictions"].values())
+    steps.append(_step("rules", T("Rule scan", "规则层扫描"), detail))
     return steps
 
 
@@ -380,17 +397,23 @@ def analyze(text: str, persona: dict | None = None, use_llm: bool = True,
     if any(st["kind"] == "llm" for st in trace):
         notes = []
         if llm_check["conflict"]:
-            where = ", ".join(FIELD_CN[f] for f in llm_check["conflict"])
+            where = T(", ", "、").join(_f(f) for f in llm_check["conflict"])
             if base["verdict"] == "reject":
-                notes.append(f"Rules and model disagree on {where}; the rules have a quote, so the result stays “Not eligible” with an HR question")
+                notes.append(T(f"Rules and model disagree on {where}; the rules have a quote, so the result stays "
+                               "“Not eligible” with an HR question",
+                               f"规则与模型在 {where} 上不一致；规则有原文证据，维持“不符合”，并附 HR 问题"))
             else:
-                notes.append(f"Rules and model disagree on {where} → Check first")
+                notes.append(T(f"Rules and model disagree on {where} → Check first", f"规则与模型在 {where} 上不一致 → 需确认"))
         if llm_check["missed"]:
-            notes.append("The model missed " + ", ".join(FIELD_CN[f] for f in llm_check["missed"]) + "; the rules stand")
+            missed = T(", ", "、").join(_f(f) for f in llm_check["missed"])
+            notes.append(T(f"The model missed {missed}; the rules stand", f"模型漏提 {missed}，以规则为准"))
         if verdict != base["verdict"]:
-            notes.append(f"Result changed from “{VERDICT_CN[base['verdict']]}” to “{VERDICT_CN[verdict]}”")
-        trace.append(_step("merge", "Merge rules and model",
-                           "; ".join(notes) or "The model did not change the rule result (it cannot mark a job “Not eligible” on its own)",
+            a, b = _v(base["verdict"]), _v(verdict)
+            notes.append(T(f"Result changed from “{a}” to “{b}”", f"结论由“{a}”调整为“{b}”"))
+        trace.append(_step("merge", T("Merge rules and model", "合并规则与模型"),
+                           T("; ", "；").join(notes) or T("The model did not change the rule result (it cannot mark a job "
+                                                          "“Not eligible” on its own)",
+                                                          "模型没有改变规则结论（模型无权单独给出“不符合”）"),
                            "warn" if verdict != base["verdict"] else "ok"))
 
     return {

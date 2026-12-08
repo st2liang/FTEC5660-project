@@ -14,21 +14,33 @@ import pandas as pd
 
 import extract
 import rules as rules_mod
+from i18n import T, lang
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
 USER_JOBS = DATA / "jobs.csv"
 
 DATASETS = {
-    "analysis30": "Analysis set (analysis30)",
-    "final10": "Final check (final10)",
-    "dev10": "Dev set (dev10)",
+    "analysis30": ("Analysis set (analysis30)", "分析集 analysis30"),
+    "final10": ("Final check (final10)", "检查集 final10"),
+    "dev10": ("Dev set (dev10)", "开发集 dev10"),
 }
 MINE = "mine"
-DATASET_LABEL = {**DATASETS, MINE: "Added by me"}
+
+
+def dataset_label(key: str) -> str:
+    return T(*DATASETS.get(key, ("Added by me", "我录入的")))
 
 VERDICTS = ["apply", "confirm", "reject"]
-VERDICT_CN = {"apply": "Apply", "confirm": "Check first", "reject": "Not eligible"}  # 名字沿用，内容已是英文
+VERDICT_NAME = {
+    "en": {"apply": "Apply", "confirm": "Check first", "reject": "Not eligible"},
+    "zh": {"apply": "可投", "confirm": "需确认", "reject": "不符合"},
+}
+
+
+def vname(v: str) -> str:
+    """结论在当前界面语言下的名字。给模型看的工具输出固定用 VERDICT_NAME["en"]。"""
+    return VERDICT_NAME[lang()][v]
 VERDICT_ICON = {"apply": "✓", "confirm": "?", "reject": "✕"}
 # 状态色（固定，不随主题变）：good / warning / critical，始终配图标和文字
 VERDICT_COLOR = {"apply": "#0aac23", "confirm": "#fbb315", "reject": "#dc3c3d"}
@@ -40,10 +52,24 @@ VERDICT_TINT = {
 NOTE_TINT = "rgba(37,125,224,0.12)"
 NOTE_COLOR = "#257de0"
 
-FIELD_CN = {"L": "Language", "E": "Work eligibility", "G": "Graduation / experience"}
+FIELD_NAME = {"L": ("Language", "语言"), "E": ("Work eligibility", "身份/工作资格"), "G": ("Graduation / experience", "毕业年份/经验")}
+
+
+def fname(f: str) -> str:
+    return T(*FIELD_NAME[f])
 
 DEFAULT_PERSONA = "Mainland master's student (default)"
-NO_COMPANY = "(company not stated)"
+PERSONA_ZH = {DEFAULT_PERSONA: "内地硕士（默认）", "Fluent Cantonese": "粤语流利",
+              "HK permanent resident": "香港永久居民", "Graduated in 2026": "2026 届已毕业"}
+NO_COMPANY_ALL = ("(company not stated)", "（未写公司）")
+
+
+def persona_name(key: str) -> str:
+    return T(key, PERSONA_ZH.get(key, key))
+
+
+def no_company() -> str:
+    return T(*NO_COMPANY_ALL)
 
 # 画像预设：与计划书 5.1 的虚拟画像对应，每个只改一个变量，便于看清是哪个条件起作用
 PERSONAS: dict[str, dict] = {
@@ -66,14 +92,19 @@ PERSONAS: dict[str, dict] = {
 }
 
 
-@functools.lru_cache(maxsize=1)
-def code_labels() -> dict[str, str]:
+@functools.lru_cache(maxsize=4)
+def _code_labels(lg: str) -> dict[str, str]:
     R = rules_mod.load_rules()
     out = {}
     for group in ("language", "eligibility", "graduation"):
         for e in R.get(group, []):
-            out[e["code"]] = e["label"]
+            out[e["code"]] = e.get("label_zh", e["label"]) if lg == "zh" else e["label"]
     return out
+
+
+def code_labels() -> dict[str, str]:
+    """代码 → 当前界面语言下的条件名（rules.yaml 的 label / label_zh）。"""
+    return _code_labels(lang())
 
 
 def _clean(v) -> str:
@@ -102,7 +133,7 @@ def load_corpus(include_mine: bool = True) -> pd.DataFrame:
             frames.append(mine)
     df = pd.concat(frames, ignore_index=True).fillna("")
     df["uid"] = df["dataset"] + "/" + df["id"].astype(str)
-    df["company"] = df["company"].map(_clean).replace("", NO_COMPANY)
+    df["company"] = df["company"].map(_clean).replace("", no_company())
     df["title"] = df["title"].map(_clean)
     df["label"] = df.apply(lambda r: f"{short(r['company'], 22)} · {short(r['title'], 34)}", axis=1)
     return df
@@ -180,10 +211,10 @@ def highlight_html(text: str, out: dict, labels: dict[str, str]) -> str:
         parts.append(_esc(text[i:start]))
         if kind == "injection":
             parts.append('<span style="color:#8a8a8a;text-decoration:line-through" '
-                         'title="Looks like an instruction to AI tools; ignored">' + _esc(text[start:end]) + '</span>'
+                         f'title="{T("Looks like an instruction to AI tools; ignored", "疑似写给 AI 的指令，已忽略")}">' + _esc(text[start:end]) + '</span>'
                          '<sup style="font-size:0.72em;font-weight:600;margin-left:3px;color:#191919;'
                          'border:1px dashed #8a8a8a;border-radius:4px;padding:0 4px;white-space:nowrap">'
-                         'Instruction to AI tools, ignored</sup>')
+                         + T("Instruction to AI tools, ignored", "疑似写给 AI 的指令，已忽略") + '</sup>')
             i = end
             continue
         color = NOTE_COLOR if kind == "note" else VERDICT_COLOR[kind]
@@ -203,7 +234,7 @@ def highlight_html(text: str, out: dict, labels: dict[str, str]) -> str:
             '<div style="margin-top:10px;padding:8px 10px;border:1px dashed #b3b3b3;'
             'border-radius:6px;color:#8a8a8a">'
             '<div style="font-size:0.8em;font-weight:600;margin-bottom:4px">'
-            'Application form options below: removed, not used for the decision</div>'
+            + T("Application form options below: removed, not used for the decision", "以下为网申表单选项区，已剔除，不参与判定") + '</div>'
             f'{_esc(text[cut:])}</div>'
         )
     return (
@@ -221,16 +252,17 @@ def headline(out: dict) -> str:
     """一句话结论，给卡片和详情页用。"""
     v = out["verdict"]
     if v == "reject" and out["reasons"]:
-        r = out["reasons"][0].split("—", 1)[-1].strip()
-        return f"Does not fit your profile: {r}"
+        codes = [out[f] for f in ("L", "E", "G") if out["field_severity"].get(f) == "reject" and out.get(f)]
+        r = code_labels().get(codes[0], codes[0]) if codes else out["reasons"][0].split("—", 1)[-1].strip()
+        return T(f"Does not fit your profile: {r}", f"不符合你的条件：{r}")
     if v == "confirm":
         codes = [out[f] for f in ("L", "E", "G") if out["field_severity"].get(f) == "confirm"]
         codes += [e["code"] for e in out.get("evidence", []) if e.get("note") == "LLM"]
         codes += [u["code"] for u in out.get("unresolved", [])]
         codes = list(dict.fromkeys(codes))
-        what = ", ".join(code_labels().get(c, c) for c in codes) or "some conditions"
-        return f"Check with HR first: {what}"
-    return "No hard requirement found that blocks you"
+        what = T(", ", "、").join(code_labels().get(c, c) for c in codes) or T("some conditions", "部分条件")
+        return T(f"Check with HR first: {what}", f"有条件写得不清楚（{what}），建议先问 HR")
+    return T("No hard requirement found that blocks you", "没有发现对你构成障碍的硬性条件")
 
 
 def verdict_badge(verdict: str, size: str = "1rem") -> str:
@@ -241,7 +273,7 @@ def verdict_badge(verdict: str, size: str = "1rem") -> str:
         f'color:#191919;line-height:1.4;white-space:nowrap">'
         f'<span style="display:inline-flex;align-items:center;justify-content:center;width:1.35em;height:1.35em;'
         f'border-radius:50%;background:{c};color:#fff;font-size:0.78em;font-weight:800">{VERDICT_ICON[verdict]}</span>'
-        f'{VERDICT_CN[verdict]}</span>'
+        f'{vname(verdict)}</span>'
     )
 
 

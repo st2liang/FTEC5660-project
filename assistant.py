@@ -24,6 +24,7 @@ import pandas as pd
 import demo
 import extract
 import plan as plan_mod
+from i18n import lang
 
 MAX_STEPS = 6
 
@@ -34,8 +35,16 @@ Rules:
 2. Each job's result (Apply / Check first / Not eligible) is set by the system rules and by the user. You cannot change it; you can only explain it, quoting the evidence the tools return. If the user wants to change a result, tell them to open the job in "My jobs", press "Override" and record a reason. Do not promise to record or change it yourself.
 3. Call mark_applied only when the user clearly says they have applied or asks you to mark a job.
 4. Emails to HR are short and polite, and ask only the open questions the tools return.
-5. Reply in English and keep it short. Refer to a job as "Title (Company)". Do not show internal codes other than job ids.
+5. {reply_rule} Keep it short. Refer to a job as "Title (Company)". Do not show internal codes other than job ids.
 Today is {today}."""
+
+# 回答语言跟随界面；工具数据固定英文，HR 邮件固定英文
+REPLY_RULE = {
+    "en": "Reply in English.",
+    "zh": ("Reply in Simplified Chinese, but write emails to HR in English. In the interface the results are called "
+           "可投 (Apply), 需确认 (Check first) and 不符合 (Not eligible); the pages are 我的岗位 (My jobs) and the button "
+           "is 改判 (Override). Use these Chinese names."),
+}
 
 TOOLS = [
     {"type": "function", "function": {
@@ -70,8 +79,10 @@ TOOLS = [
     }},
 ]
 
-TOOL_CN = {"list_jobs": "Listed jobs", "get_job": "Read job details", "plan_days": "Checked the schedule",
-           "hr_email_brief": "Gathered HR email material", "mark_applied": "Marked as applied"}
+# 对话框里“调用了哪些工具”的显示名（英文, 中文）
+TOOL_NAME = {"list_jobs": ("Listed jobs", "查看岗位列表"), "get_job": ("Read job details", "查看岗位详情"),
+             "plan_days": ("Checked the schedule", "查看投递安排"), "hr_email_brief": ("Gathered HR email material", "整理 HR 邮件材料"),
+             "mark_applied": ("Marked as applied", "标记已投递")}
 
 
 class Toolbox:
@@ -99,7 +110,7 @@ class Toolbox:
     def _brief(r) -> dict:
         d = plan_mod.parse_deadline(r["deadline"])
         return {"id": r["id"], "title": r["title"], "company": r["company"],
-                "verdict": demo.VERDICT_CN[r["verdict"]],
+                "verdict": demo.VERDICT_NAME["en"][r["verdict"]],
                 "deadline": d.isoformat() if d else "not stated (rolling)",
                 "status": "applied" if r["status"] == "applied" else "not applied",
                 "why": demo.headline({**r["out"], "verdict": r["verdict"]})}
@@ -122,7 +133,7 @@ class Toolbox:
         out = r["out"]
         info = self._brief(r)
         info.update({
-            "evidence": [{"what": demo.code_labels().get(e["code"], e["code"]), "quote": e["quote"]}
+            "evidence": [{"what": demo._code_labels("en").get(e["code"], e["code"]), "quote": e["quote"]}
                          for e in out["evidence"]],
             "questions_for_hr": out["hr_questions"],
             "user_override": (f"Overridden by the user. Reason: {r['override_reason']}" if r["override"] else None),
@@ -146,7 +157,7 @@ class Toolbox:
                 continue
             by_day.setdefault(x["due"].isoformat(), []).append({
                 "id": x["id"], "title": x["title"], "company": x["company"],
-                "verdict": demo.VERDICT_CN[x["verdict"]],
+                "verdict": demo.VERDICT_NAME["en"][x["verdict"]],
                 "kind": "deadline" if x["bucket"] == "deadline" else "suggested date"})
         return {"from": self.today.isoformat(), "to": end.isoformat(), "per_day_limit": self.profile["per_day"],
                 "days": [{"date": d, "jobs": v} for d, v in sorted(by_day.items())],
@@ -157,9 +168,9 @@ class Toolbox:
         if r is None:
             return {"error": f"No job with id {job_id}"}
         out = r["out"]
-        unclear = [{"what": demo.code_labels().get(e["code"], e["code"]), "quote": e["quote"]}
+        unclear = [{"what": demo._code_labels("en").get(e["code"], e["code"]), "quote": e["quote"]}
                    for e in out["evidence"] if demo.evidence_kind(e, out["field_severity"]) != "note"]
-        return {"title": r["title"], "company": r["company"], "verdict": demo.VERDICT_CN[r["verdict"]],
+        return {"title": r["title"], "company": r["company"], "verdict": demo.VERDICT_NAME["en"][r["verdict"]],
                 "questions": out["hr_questions"] or ["Could you confirm the eligibility requirements for this role?"],
                 "quotes": unclear}
 
@@ -212,7 +223,7 @@ def run(history: list[dict], toolbox: Toolbox, chat_fn: ChatFn | None = None,
     返回 {"reply": 最终回答, "steps": [{tool, args, result}], "messages": 本轮完整对话}
     """
     chat = chat_fn or deepseek_chat
-    messages = [{"role": "system", "content": SYSTEM.format(today=toolbox.today.isoformat())}] + list(history)
+    messages = [{"role": "system", "content": SYSTEM.format(today=toolbox.today.isoformat(), reply_rule=REPLY_RULE[lang()])}] + list(history)
     steps: list[dict] = []
     for _ in range(max_steps):
         msg = chat(messages, TOOLS)

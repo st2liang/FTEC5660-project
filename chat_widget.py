@@ -16,12 +16,14 @@ import assistant
 import extract
 import store
 import ui
+from i18n import T
 
 MASCOT = base64.b64encode((ui.ASSETS / "mascot.svg").read_bytes()).decode()
 MASCOT_URI = f"data:image/svg+xml;base64,{MASCOT}"
 
-SUGGEST = ["Which jobs should I apply to first this week?", "Why am I not eligible for some jobs?",
-           "Pick a job to check and draft an email to HR"]
+SUGGEST = [("Which jobs should I apply to first this week?", "这周我该先投哪几个？"),
+           ("Why am I not eligible for some jobs?", "为什么有的岗位判我不符合？"),
+           ("Pick a job to check and draft an email to HR", "挑一个需确认的岗位，帮我写封问 HR 的邮件")]
 
 # 只命中“直接子元素里带标记”的那一层容器，避免把外层整页也固定住
 _EL = ':is(.element-container, [data-testid="stElementContainer"], [data-testid="element-container"])'
@@ -100,9 +102,9 @@ def _toggle() -> None:
 
 def _launcher(is_open: bool) -> None:
     with _box("js_fab"):
-        tip = "Questions? Ask me" if not is_open else ""
+        tip = T("Questions? Ask me", "有问题？问我") if not is_open else ""
         st.markdown(f'<div class="js-fab-mark{"" if tip else " hide"}">{tip}</div>', unsafe_allow_html=True)
-        st.button("Ask JobSieve", key="fab_toggle", on_click=_toggle, help="Ask JobSieve" if not is_open else "Close")
+        st.button(T("Ask JobSieve", "问职筛"), key="fab_toggle", on_click=_toggle, help=T("Ask JobSieve", "问职筛") if not is_open else T("Close", "收起"))
 
 
 def _message(m: dict) -> None:
@@ -111,7 +113,8 @@ def _message(m: dict) -> None:
             st.markdown(f'<div class="js-bub-u">{html.escape(m["content"])}</div>', unsafe_allow_html=True)
             return
         if m.get("steps"):
-            names = "、".join(dict.fromkeys(assistant.TOOL_CN.get(s["tool"], s["tool"]) for s in m["steps"]))
+            names = T(", ", "、").join(dict.fromkeys(T(*assistant.TOOL_NAME[s["tool"]]) if s["tool"] in assistant.TOOL_NAME
+                                                  else s["tool"] for s in m["steps"]))
             st.markdown(f'<div class="js-tools">🔧 {html.escape(names)}</div>', unsafe_allow_html=True)
         st.markdown(m["content"])
 
@@ -124,24 +127,27 @@ def _ask(profile: dict, question: str) -> None:
     try:
         res = assistant.run(history, tb)
     except Exception as exc:  # 网络 / 额度问题不让页面崩
-        res = {"reply": f"The model call failed: {exc}", "steps": []}
+        res = {"reply": T("The model call failed: ", "调用模型失败：") + str(exc), "steps": []}
     chat.append({"role": "assistant", "content": res["reply"], "steps": res["steps"]})
     if tb.changed:
-        st.session_state["fab_toast"] = "Job status updated"
+        st.session_state["fab_toast"] = T("Job status updated", "已更新岗位状态")
 
 
 def _panel(profile: dict) -> None:
     with _box("js_panel"):
         st.markdown('<div class="js-chat-mark"></div>', unsafe_allow_html=True)
         h1, h2 = st.columns([5, 1], vertical_alignment="center")
-        h1.markdown(f'<div class="js-chat-head"><img src="{MASCOT_URI}"><div><div class="t">Ask JobSieve</div>'
-                    '<div class="s">Jobs · schedule · HR emails · mark applied</div></div></div>',
+        h1.markdown(f'<div class="js-chat-head"><img src="{MASCOT_URI}"><div><div class="t">{T("Ask JobSieve", "问职筛")}</div>'
+                    f'<div class="s">{T("Jobs · schedule · HR emails · mark applied", "查岗位 · 排日程 · 写 HR 邮件 · 标记已投递")}</div></div></div>',
                     unsafe_allow_html=True)
-        h2.button("✕", key="fab_close", on_click=_toggle, help="Close")
+        h2.button("✕", key="fab_close", on_click=_toggle, help=T("Close", "收起"))
 
         if not extract.llm_available():
-            st.markdown('<div class="js-hello">The assistant needs an LLM. Add <code>DEEPSEEK_API_KEY</code> to '
-                        '<code>.env</code> in the repository root and restart. Everything else works without it.</div>',
+            st.markdown('<div class="js-hello">' + T(
+                'The assistant needs an LLM. Add <code>DEEPSEEK_API_KEY</code> to <code>.env</code> in the repository '
+                'root and restart. Everything else works without it.',
+                '问职筛需要大模型。在仓库根目录的 <code>.env</code> 里写入 <code>DEEPSEEK_API_KEY</code> '
+                '后重启即可使用；其他功能不受影响。') + '</div>',
                         unsafe_allow_html=True)
             return
 
@@ -154,26 +160,31 @@ def _panel(profile: dict) -> None:
                 _message(m)
             if not chat:
                 with st.container():
-                    st.markdown('<div class="js-hello">Hi! I can go through your saved jobs, plan your applications '
-                                'and draft emails to HR. The rules decide each result; I explain and help.</div>',
+                    st.markdown('<div class="js-hello">' + T(
+                        'Hi! I can go through your saved jobs, plan your applications and draft emails to HR. '
+                        'The rules decide each result; I explain and help.',
+                        '你好！我能帮你看保存的岗位、排投递日程、给 HR 起草确认邮件。结论由系统规则决定，我只负责解释和跑腿。')
+                        + '</div>',
                                 unsafe_allow_html=True)
-                    for i, q in enumerate(SUGGEST):
+                    for i, pair in enumerate(SUGGEST):
+                        q = T(*pair)
                         if st.button(q, key=f"fab_sg_{i}", **ui.FULL):
                             pending = q
 
         with st.form("fab_form", clear_on_submit=True, border=False):
             c1, c2 = st.columns([5, 1.3], vertical_alignment="bottom")
-            typed = c1.text_input("Question", placeholder="Ask about your jobs…", label_visibility="collapsed")
-            sent = c2.form_submit_button("Send", type="primary", **ui.FULL)
+            typed = c1.text_input(T("Question", "问题"), placeholder=T("Ask about your jobs…", "问问你的岗位…"),
+                                  label_visibility="collapsed", key="fab_q")
+            sent = c2.form_submit_button(T("Send", "发送"), type="primary", **ui.FULL)
         if sent and typed.strip():
             pending = typed.strip()
 
-        if chat and st.button("Clear chat", key="fab_clear"):
+        if chat and st.button(T("Clear chat", "清空对话"), key="fab_clear"):
             st.session_state["chat"] = []
             st.rerun()
 
         if pending:
-            with st.spinner("Thinking…"):
+            with st.spinner(T("Thinking…", "思考中…")):
                 _ask(profile, pending)
             st.rerun()
 

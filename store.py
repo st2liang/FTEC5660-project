@@ -13,6 +13,7 @@ import pandas as pd
 
 import demo
 import rules as rules_mod
+from i18n import T
 
 PROFILE = demo.DATA / "profile.json"
 JOBS = demo.USER_JOBS
@@ -53,10 +54,12 @@ def persona_of(p: dict) -> dict:
 
 def describe(p: dict) -> str:
     return "　·　".join([
-        "HK permanent resident" if p["residency"] == "permanent" else "Non-permanent resident",
-        {"fluent": "Fluent Cantonese", "limited": "Basic Cantonese", "none": "No Cantonese"}[p["cantonese"]],
-        f"Graduating {p['graduation_year']}",
-        "Needs visa sponsorship" if p["needs_sponsorship"] else "No sponsorship needed",
+        T("HK permanent resident", "香港永久居民") if p["residency"] == "permanent"
+        else T("Non-permanent resident", "非永久居民"),
+        {"fluent": T("Fluent Cantonese", "粤语流利"), "limited": T("Basic Cantonese", "粤语基础"),
+         "none": T("No Cantonese", "不会粤语")}[p["cantonese"]],
+        T(f"Graduating {p['graduation_year']}", f"{p['graduation_year']} 年毕业"),
+        T("Needs visa sponsorship", "需要签证担保") if p["needs_sponsorship"] else T("No sponsorship needed", "无需签证担保"),
     ])
 
 
@@ -138,7 +141,7 @@ def load_samples(persona: dict, n_each: int = 3) -> int:
     for i, (_, r) in enumerate(chosen.iterrows()):
         if r["raw_text"] in existing:
             continue
-        add_job(r["company"].replace(demo.NO_COMPANY, ""), r["title"], r["raw_text"],
+        add_job("" if r["company"] in demo.NO_COMPANY_ALL else r["company"], r["title"], r["raw_text"],
                 deadline=str(r["deadline"]).replace("not stated", ""), url=str(r.get("url", "")),
                 keyword="sample", added=today - dt.timedelta(days=i % 6))
         added += 1

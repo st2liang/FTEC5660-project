@@ -31,7 +31,7 @@ streamlit run app.py
 
 首次打开先填“我的画像”（香港身份、是否需要签证担保、粤语水平、学位证书年份），只存在本机 `data/profile.json`，不发给模型。之后的使用流程：
 
-界面为英文（答辩与海报使用英文），文档沿用中文；下表括号内为界面上的页面名。结论三类在界面上显示为 Apply（可投）/ Check first（需确认）/ Not eligible（不符合）。
+界面默认英文（答辩与海报使用英文），右上角按钮可切换为中文，问职筛的回答语言随之切换（写给 HR 的邮件始终用英文）；文档沿用中文，下表括号内为英文界面上的页面名。结论三类在界面上显示为 Apply（可投）/ Check first（需确认）/ Not eligible（不符合）。
 
 | 页面 | 用户做什么 |
 |---|---|
@@ -101,7 +101,7 @@ python eval.py --jobs data/jobs.analysis30.csv --labels data/labels.analysis30.c
 python eval.py --jobs data/jobs.final10.csv --labels data/labels.final10.csv --offline --repeat 5
 ```
 
-当前版本应通过 70 个测试（含 20 条压力测试和用假模型跑的 LLM 循环测试）；纯规则模式重复 5 次的字段代码与结论一致率应为 100%。关键结果应为：
+当前版本应通过 73 个测试（含 20 条压力测试和用假模型跑的 LLM 循环测试）；纯规则模式重复 5 次的字段代码与结论一致率应为 100%。关键结果应为：
 
 | 数据集 | 岗位级一致率 | 误杀率 | 应拒召回 |
 |---|---:|---:|---:|
@@ -182,6 +182,7 @@ rules.py               规则匹配、否定/优先/豁免处理、注入行剔�
 extract.py             LLM 自我纠错抽取循环、证据校验、规则与 LLM 合并、步骤 trace
 assistant.py           问职筛：函数调用循环与工具实现
 chat_widget.py         问职筛浮窗界面（右下角机器人 + 对话小窗口）
+i18n.py                界面语言切换（English / 中文）
 assets/                logo、图标、浮窗形象（SVG）
 plan.py                截止日解析、两类排期（截止日 / 滚动招聘建议日）、每日上限、冲突检测、ICS 导出
 eval.py                离线/LLM 评测、逐条 CSV、重复运行一致性

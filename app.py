@@ -17,25 +17,27 @@ import streamlit as st
 import chat_widget
 import store
 import ui
+from i18n import T
 
 st.set_page_config(page_title="JobSieve", page_icon="🎯", layout="wide")
 ui.apply_style()
+ui.lang_switch()
 
 first_run = not store.has_profile()
 pages = {
     "JobSieve": [
-        st.Page("views/my_jobs.py", title="My jobs", icon=":material/work:", default=not first_run),
-        st.Page("views/add_job.py", title="Add a job", icon=":material/add_circle:"),
-        st.Page("views/schedule.py", title="Schedule", icon=":material/calendar_month:"),
-        st.Page("views/profile.py", title="My profile", icon=":material/person:", default=first_run),
+        st.Page("views/my_jobs.py", title=T("My jobs", "我的岗位"), icon=":material/work:", default=not first_run),
+        st.Page("views/add_job.py", title=T("Add a job", "添加岗位"), icon=":material/add_circle:"),
+        st.Page("views/schedule.py", title=T("Schedule", "投递日程"), icon=":material/calendar_month:"),
+        st.Page("views/profile.py", title=T("My profile", "我的画像"), icon=":material/person:", default=first_run),
     ],
-    "Backstage (for walkthrough)": [
-        st.Page("views/backstage.py", title="Data & evaluation", icon=":material/analytics:"),
+    T("Backstage (for walkthrough)", "后台（讲解用）"): [
+        st.Page("views/backstage.py", title=T("Data & evaluation", "数据与评测"), icon=":material/analytics:"),
     ],
 }
 pg = st.navigation(pages)
 # 问职筛浮窗：产品页面右下角常驻；首次使用（还没填画像）和后台不显示。
 # 放在页面之前渲染：位置是固定的，页面里的 st.stop() 也不会把它吞掉。
-if not first_run and pg.title != "Data & evaluation":
+if not first_run and pg.url_path != "backstage":
     chat_widget.render(store.load_profile())
 pg.run()
