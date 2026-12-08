@@ -66,8 +66,12 @@ div:not([data-testid="stVerticalBlock"]):has(> .st-key-js_panel) {{ display: con
 .js-chat-head .s {{ font-size: .76rem; color: #6b7280; }}
 {PANEL} button[kind="secondary"] {{ border-radius: 999px; }}
 
-{MSGS} {{ flex-direction: column-reverse !important; overflow-y: auto; max-height: calc(100vh - 330px);
+/* column-reverse 让新消息贴底、默认停在最新一条。新版 Streamlit 给容器写了 justify-content: start，
+   在 reverse 方向上会把内容往“不可滚动”的一侧溢出，必须改回 flex-start（= 底部），溢出才朝上、能滚动 */
+{MSGS} {{ flex-direction: column-reverse !important; justify-content: flex-start !important;
+  overflow-y: auto; max-height: calc(100vh - 330px);
   min-height: 120px; padding: 2px 4px 2px 0; gap: 10px !important; }}
+{MSGS} > * {{ flex-shrink: 0 !important; }}
 .js-bub-u {{ margin-left: auto; max-width: 82%; width: fit-content; background: #257de0; color: #fff;
   border-radius: 14px 14px 4px 14px; padding: 7px 11px; font-size: .88rem; line-height: 1.5; }}
 .js-bub-a {{ font-size: .88rem; }}
