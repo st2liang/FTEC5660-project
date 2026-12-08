@@ -18,7 +18,7 @@ import extract  # noqa: E402
 import rules  # noqa: E402
 
 CASES = pd.read_csv(ROOT / "data" / "stress20.csv").fillna("")
-PERSONA = demo.PERSONAS["内地硕士（默认）"]
+PERSONA = demo.PERSONAS[demo.DEFAULT_PERSONA]
 
 
 @pytest.mark.parametrize("case", CASES.to_dict("records"), ids=list(CASES["id"]))

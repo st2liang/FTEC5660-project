@@ -171,7 +171,7 @@ def _contradiction(field: str, picked: dict | None, hits: list[dict], text: str,
         if c["field"] != field or picked["code"] != c["when"]:
             continue
         if codes & set(c.get("with_codes", [])) or any(re.search(p, text) for p in c.get("with_phrases", [])):
-            return c.get("note", "前后矛盾")
+            return c.get("note", "contradictory wording")
     return None
 
 
@@ -299,7 +299,7 @@ def evaluate(text: str, rules: dict | None = None) -> dict[str, Any]:
     for f, hit in picked.items():
         note = _contradiction(f, hit, all_hits[f], text, rules)
         if note:
-            picked[f] = {**hit, "severity": "confirm", "label": f"{hit['label']}（前后矛盾：{note}）"}
+            picked[f] = {**hit, "severity": "confirm", "label": f"{hit['label']} (contradiction: {note})"}
             contradictions[f] = note
     field_severity = {
         k: (v["severity"] if v else "none") for k, v in picked.items()

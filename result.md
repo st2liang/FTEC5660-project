@@ -150,7 +150,7 @@ python eval.py --jobs data/jobs.analysis30.csv --labels data/labels.analysis30.c
 python eval.py --jobs data/jobs.final10.csv --labels data/labels.final10.csv --offline --repeat 5
 ```
 
-当前应通过 69 个测试。纯规则是确定性的，重复 5 次一致性应为 100%；耗时随运行环境变化。需要重新生成逐条 CSV 时添加 `--dump`，例如：
+当前应通过 70 个测试。纯规则是确定性的，重复 5 次一致性应为 100%；耗时随运行环境变化。需要重新生成逐条 CSV 时添加 `--dump`，例如：
 
 ```bash
 python eval.py --jobs data/jobs.analysis30.csv --labels data/labels.analysis30.csv --offline --dump results/analysis30_rules.csv

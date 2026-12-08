@@ -8,8 +8,8 @@ import ui
 profile = store.load_profile()
 persona = store.persona_of(profile)
 
-ui.page_header("添加岗位", "从招聘网站复制职位描述粘贴进来，马上告诉你这个岗位对你有没有硬性障碍。"
-               "没写截止日的岗位，职筛会帮你排一个建议投递日。")
+ui.page_header("Add a job", "Paste a job description from any job board and see right away whether anything in it "
+               "blocks you. Jobs without a deadline get a suggested application date.")
 
 
 def pdf_text(data: bytes) -> str:
@@ -17,39 +17,39 @@ def pdf_text(data: bytes) -> str:
     with pymupdf.open(stream=data, filetype="pdf") as doc:
         t = "\n".join(page.get_text() for page in doc)
     if not t.strip():
-        raise ValueError("这个 PDF 没有文字层（可能是扫描件），请直接粘贴正文")
+        raise ValueError("This PDF has no text layer (it may be a scan). Please paste the text instead.")
     return t.strip()
 
 
-with st.expander("从 PDF 导入"):
-    up = st.file_uploader("上传带文字层的 PDF", type=["pdf"], label_visibility="collapsed")
+with st.expander("Import from PDF"):
+    up = st.file_uploader("Upload a PDF with a text layer", type=["pdf"], label_visibility="collapsed")
     if up is not None:
         try:
             st.session_state["jd_text"] = pdf_text(up.read())
-            st.success("已读取，正文已填入下方")
+            st.success("Text extracted and filled in below")
         except Exception as exc:
             st.error(str(exc))
 
-raw = st.text_area("职位描述", key="jd_text", height=220,
-                   placeholder="粘贴完整的职位描述，包括 Requirements / 任职要求 部分")
+raw = st.text_area("Job description", key="jd_text", height=220,
+                   placeholder="Paste the full job description, including the Requirements section")
 c1, c2, c3 = st.columns([2, 2, 1.2])
-company = c1.text_input("公司（可选）")
-title = c2.text_input("职位名称（可选，默认取第一行）")
-deadline = c3.text_input("截止日（可选）", placeholder="2027-01-31")
+company = c1.text_input("Company (optional)")
+title = c2.text_input("Job title (optional, defaults to the first line)")
+deadline = c3.text_input("Deadline (optional)", placeholder="2027-01-31")
 
 if raw.strip():
     out = ui.analyze(raw, persona)
-    st.markdown('<div class="js-label" style="margin-top:22px">判定结果</div>', unsafe_allow_html=True)
+    st.markdown('<div class="js-label" style="margin-top:22px">RESULT</div>', unsafe_allow_html=True)
     left, right = st.columns([1.45, 1], gap="large")
     with left:
         st.markdown(demo.highlight_html(raw, out, ui.LABELS), unsafe_allow_html=True)
-        st.caption("红色 = 不符合你的条件　黄色 = 写得不清楚，需要确认　蓝色 = 记录一下，不影响结论")
+        st.caption(ui.LEGEND)
     with right:
         st.markdown(f'<div class="js-panel">{demo.verdict_badge(out["verdict"], "1rem")}'
                     f'<div style="font-weight:650;margin-top:10px;color:#191919">{ui.html.escape(ui.headline(out))}</div>'
                     f'{ui.evidence_html(out)}</div>', unsafe_allow_html=True)
         st.write("")
-        if st.button("加入我的岗位", type="primary", **ui.FULL):
+        if st.button("Save to my jobs", type="primary", **ui.FULL):
             t = title or store.guess_title(raw)
             st.session_state["open_id"] = store.add_job(company, t, raw, deadline)
             st.session_state["just_added"] = demo.short(t, 30)
@@ -57,11 +57,11 @@ if raw.strip():
             st.switch_page("views/my_jobs.py")
 
 st.write("")
-with st.expander("手边没有岗位？导入几条真实的 JobsDB 岗位试试", icon=":material/inventory_2:"):
-    st.caption("从项目采集的 50 条真实岗位中挑出一组，包含写明截止日的、需要确认的和不符合的。")
-    if st.button("导入示例岗位"):
+with st.expander("No job at hand? Import some real JobsDB postings", icon=":material/inventory_2:"):
+    st.caption("Picks a set from the 50 real postings we collected, including jobs with deadlines, jobs to check and jobs you are not eligible for.")
+    if st.button("Import sample jobs"):
         n = store.load_samples(persona)
-        st.session_state["just_added"] = f"{n} 个示例岗位"
+        st.session_state["just_added"] = f"{n} sample jobs"
         st.switch_page("views/my_jobs.py")
 
 ui.sidebar_footer(profile)

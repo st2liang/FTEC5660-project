@@ -18,24 +18,24 @@ import chat_widget
 import store
 import ui
 
-st.set_page_config(page_title="职筛 JobSieve", page_icon="🎯", layout="wide")
+st.set_page_config(page_title="JobSieve", page_icon="🎯", layout="wide")
 ui.apply_style()
 
 first_run = not store.has_profile()
 pages = {
-    "职筛 JobSieve": [
-        st.Page("views/my_jobs.py", title="我的岗位", icon=":material/work:", default=not first_run),
-        st.Page("views/add_job.py", title="添加岗位", icon=":material/add_circle:"),
-        st.Page("views/schedule.py", title="投递日程", icon=":material/calendar_month:"),
-        st.Page("views/profile.py", title="我的画像", icon=":material/person:", default=first_run),
+    "JobSieve": [
+        st.Page("views/my_jobs.py", title="My jobs", icon=":material/work:", default=not first_run),
+        st.Page("views/add_job.py", title="Add a job", icon=":material/add_circle:"),
+        st.Page("views/schedule.py", title="Schedule", icon=":material/calendar_month:"),
+        st.Page("views/profile.py", title="My profile", icon=":material/person:", default=first_run),
     ],
-    "后台（讲解用）": [
-        st.Page("views/backstage.py", title="数据与评测", icon=":material/analytics:"),
+    "Backstage (for walkthrough)": [
+        st.Page("views/backstage.py", title="Data & evaluation", icon=":material/analytics:"),
     ],
 }
 pg = st.navigation(pages)
 # 问职筛浮窗：产品页面右下角常驻；首次使用（还没填画像）和后台不显示。
 # 放在页面之前渲染：位置是固定的，页面里的 st.stop() 也不会把它吞掉。
-if not first_run and pg.title != "数据与评测":
+if not first_run and pg.title != "Data & evaluation":
     chat_widget.render(store.load_profile())
 pg.run()

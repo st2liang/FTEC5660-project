@@ -20,15 +20,15 @@ DATA = ROOT / "data"
 USER_JOBS = DATA / "jobs.csv"
 
 DATASETS = {
-    "analysis30": "分析集 analysis30",
-    "final10": "检查集 final10",
-    "dev10": "开发集 dev10",
+    "analysis30": "Analysis set (analysis30)",
+    "final10": "Final check (final10)",
+    "dev10": "Dev set (dev10)",
 }
 MINE = "mine"
-DATASET_LABEL = {**DATASETS, MINE: "我录入的"}
+DATASET_LABEL = {**DATASETS, MINE: "Added by me"}
 
 VERDICTS = ["apply", "confirm", "reject"]
-VERDICT_CN = {"apply": "可投", "confirm": "需确认", "reject": "不符合"}
+VERDICT_CN = {"apply": "Apply", "confirm": "Check first", "reject": "Not eligible"}  # 名字沿用，内容已是英文
 VERDICT_ICON = {"apply": "✓", "confirm": "?", "reject": "✕"}
 # 状态色（固定，不随主题变）：good / warning / critical，始终配图标和文字
 VERDICT_COLOR = {"apply": "#0aac23", "confirm": "#fbb315", "reject": "#dc3c3d"}
@@ -40,23 +40,26 @@ VERDICT_TINT = {
 NOTE_TINT = "rgba(37,125,224,0.12)"
 NOTE_COLOR = "#257de0"
 
-FIELD_CN = {"L": "语言", "E": "身份/工作资格", "G": "毕业年份/经验"}
+FIELD_CN = {"L": "Language", "E": "Work eligibility", "G": "Graduation / experience"}
+
+DEFAULT_PERSONA = "Mainland master's student (default)"
+NO_COMPANY = "(company not stated)"
 
 # 画像预设：与计划书 5.1 的虚拟画像对应，每个只改一个变量，便于看清是哪个条件起作用
 PERSONAS: dict[str, dict] = {
-    "内地硕士（默认）": {
+    DEFAULT_PERSONA: {
         "residency": "non_permanent", "cantonese": "limited", "mandarin": "fluent",
         "graduation_year": 2027, "needs_sponsorship": True,
     },
-    "粤语流利": {
+    "Fluent Cantonese": {
         "residency": "non_permanent", "cantonese": "fluent", "mandarin": "fluent",
         "graduation_year": 2027, "needs_sponsorship": True,
     },
-    "香港永久居民": {
+    "HK permanent resident": {
         "residency": "permanent", "cantonese": "limited", "mandarin": "fluent",
         "graduation_year": 2027, "needs_sponsorship": False,
     },
-    "2026 届已毕业": {
+    "Graduated in 2026": {
         "residency": "non_permanent", "cantonese": "limited", "mandarin": "fluent",
         "graduation_year": 2026, "needs_sponsorship": True,
     },
@@ -99,7 +102,7 @@ def load_corpus(include_mine: bool = True) -> pd.DataFrame:
             frames.append(mine)
     df = pd.concat(frames, ignore_index=True).fillna("")
     df["uid"] = df["dataset"] + "/" + df["id"].astype(str)
-    df["company"] = df["company"].map(_clean).replace("", "（未写公司）")
+    df["company"] = df["company"].map(_clean).replace("", NO_COMPANY)
     df["title"] = df["title"].map(_clean)
     df["label"] = df.apply(lambda r: f"{short(r['company'], 22)} · {short(r['title'], 34)}", axis=1)
     return df
@@ -177,10 +180,10 @@ def highlight_html(text: str, out: dict, labels: dict[str, str]) -> str:
         parts.append(_esc(text[i:start]))
         if kind == "injection":
             parts.append('<span style="color:#8a8a8a;text-decoration:line-through" '
-                         'title="疑似写给 AI 的指令，已忽略">' + _esc(text[start:end]) + '</span>'
+                         'title="Looks like an instruction to AI tools; ignored">' + _esc(text[start:end]) + '</span>'
                          '<sup style="font-size:0.72em;font-weight:600;margin-left:3px;color:#191919;'
                          'border:1px dashed #8a8a8a;border-radius:4px;padding:0 4px;white-space:nowrap">'
-                         '疑似写给 AI 的指令，已忽略</sup>')
+                         'Instruction to AI tools, ignored</sup>')
             i = end
             continue
         color = NOTE_COLOR if kind == "note" else VERDICT_COLOR[kind]
@@ -200,7 +203,7 @@ def highlight_html(text: str, out: dict, labels: dict[str, str]) -> str:
             '<div style="margin-top:10px;padding:8px 10px;border:1px dashed #b3b3b3;'
             'border-radius:6px;color:#8a8a8a">'
             '<div style="font-size:0.8em;font-weight:600;margin-bottom:4px">'
-            '以下为网申表单选项区，已剔除，不参与判定</div>'
+            'Application form options below: removed, not used for the decision</div>'
             f'{_esc(text[cut:])}</div>'
         )
     return (
@@ -219,15 +222,15 @@ def headline(out: dict) -> str:
     v = out["verdict"]
     if v == "reject" and out["reasons"]:
         r = out["reasons"][0].split("—", 1)[-1].strip()
-        return f"不符合你的条件：{r}"
+        return f"Does not fit your profile: {r}"
     if v == "confirm":
         codes = [out[f] for f in ("L", "E", "G") if out["field_severity"].get(f) == "confirm"]
         codes += [e["code"] for e in out.get("evidence", []) if e.get("note") == "LLM"]
         codes += [u["code"] for u in out.get("unresolved", [])]
         codes = list(dict.fromkeys(codes))
-        what = "、".join(code_labels().get(c, c) for c in codes) or "部分条件"
-        return f"有条件写得不清楚（{what}），建议先问 HR"
-    return "没有发现对你构成障碍的硬性条件"
+        what = ", ".join(code_labels().get(c, c) for c in codes) or "some conditions"
+        return f"Check with HR first: {what}"
+    return "No hard requirement found that blocks you"
 
 
 def verdict_badge(verdict: str, size: str = "1rem") -> str:

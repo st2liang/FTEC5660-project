@@ -27,51 +27,51 @@ import plan as plan_mod
 
 MAX_STEPS = 6
 
-SYSTEM = """你是“职筛”的求职助手，帮在香港找工作的同学处理他们保存的岗位。
+SYSTEM = """You are the JobSieve assistant. You help students looking for jobs in Hong Kong work with the jobs they have saved.
 
-规则：
-1. 只根据工具返回的信息回答。不知道就调用工具，不要编造岗位、公司、截止日或要求。
-2. 每个岗位的结论（可投 / 需确认 / 不符合）由系统规则和用户本人决定，你不能更改，只能解释。解释时引用工具给出的原文。用户想改判时，告诉他在“我的岗位”里点开该岗位、用“改判”按钮并写下理由；不要承诺替他记录或修改。
-3. 只有用户明确说“已经投了 / 帮我标记”时才调用 mark_applied。
-4. 写给 HR 的邮件用英文，简短礼貌，只问工具给出的待确认问题；邮件之外的说明用中文。
-5. 回答简洁，提到岗位时写“职位名（公司）”，不要输出岗位 id 以外的内部代码。
-今天是 {today}。"""
+Rules:
+1. Answer only from what the tools return. If you do not know, call a tool. Never invent jobs, companies, deadlines or requirements.
+2. Each job's result (Apply / Check first / Not eligible) is set by the system rules and by the user. You cannot change it; you can only explain it, quoting the evidence the tools return. If the user wants to change a result, tell them to open the job in "My jobs", press "Override" and record a reason. Do not promise to record or change it yourself.
+3. Call mark_applied only when the user clearly says they have applied or asks you to mark a job.
+4. Emails to HR are short and polite, and ask only the open questions the tools return.
+5. Reply in English and keep it short. Refer to a job as "Title (Company)". Do not show internal codes other than job ids.
+Today is {today}."""
 
 TOOLS = [
     {"type": "function", "function": {
         "name": "list_jobs",
-        "description": "列出用户保存的岗位，每条含 id、职位、公司、结论、截止日、一句话理由。",
+        "description": "List the jobs the user has saved: id, title, company, result, deadline and a one-line reason.",
         "parameters": {"type": "object", "properties": {
             "verdict": {"type": "string", "enum": ["apply", "confirm", "reject", "all"],
-                        "description": "apply=可投, confirm=需确认, reject=不符合"},
-            "status": {"type": "string", "enum": ["todo", "applied", "all"], "description": "默认 todo（未投递）"},
+                        "description": "apply=Apply, confirm=Check first, reject=Not eligible"},
+            "status": {"type": "string", "enum": ["todo", "applied", "all"], "description": "Default todo (not yet applied)"},
         }},
     }},
     {"type": "function", "function": {
         "name": "get_job",
-        "description": "查看一个岗位的详情：结论、理由、原文依据句、建议问 HR 的问题、截止日、正文节选。",
+        "description": "Details of one job: result, reason, evidence quotes, suggested HR questions, deadline and an excerpt.",
         "parameters": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]},
     }},
     {"type": "function", "function": {
         "name": "plan_days",
-        "description": "按截止日和每日上限，给出未来若干天每天该投哪些岗位（已排除不符合的）。",
+        "description": "Which jobs to apply for on each of the next few days, by deadline and daily limit (Not eligible jobs excluded).",
         "parameters": {"type": "object", "properties": {
-            "days": {"type": "integer", "minimum": 1, "maximum": 30, "description": "默认 7"}}},
+            "days": {"type": "integer", "minimum": 1, "maximum": 30, "description": "Default 7"}}},
     }},
     {"type": "function", "function": {
         "name": "hr_email_brief",
-        "description": "取写给 HR 的确认邮件所需材料：岗位、公司、需要确认的问题及对应原文。拿到后由你起草邮件。",
+        "description": "Material for an email to HR: job, company, the open questions and the quotes behind them. You draft the email from it.",
         "parameters": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]},
     }},
     {"type": "function", "function": {
         "name": "mark_applied",
-        "description": "把岗位标记为已投递。只有用户明确说已投递或要求标记时才调用。",
+        "description": "Mark a job as applied. Call only when the user says they applied or asks you to mark it.",
         "parameters": {"type": "object", "properties": {"job_id": {"type": "string"}}, "required": ["job_id"]},
     }},
 ]
 
-TOOL_CN = {"list_jobs": "查看岗位列表", "get_job": "查看岗位详情", "plan_days": "查看投递安排",
-           "hr_email_brief": "整理 HR 邮件材料", "mark_applied": "标记已投递"}
+TOOL_CN = {"list_jobs": "Listed jobs", "get_job": "Read job details", "plan_days": "Checked the schedule",
+           "hr_email_brief": "Gathered HR email material", "mark_applied": "Marked as applied"}
 
 
 class Toolbox:
@@ -100,15 +100,15 @@ class Toolbox:
         d = plan_mod.parse_deadline(r["deadline"])
         return {"id": r["id"], "title": r["title"], "company": r["company"],
                 "verdict": demo.VERDICT_CN[r["verdict"]],
-                "deadline": d.isoformat() if d else "未写明（滚动招聘）",
-                "status": "已投递" if r["status"] == "applied" else "未投递",
+                "deadline": d.isoformat() if d else "not stated (rolling)",
+                "status": "applied" if r["status"] == "applied" else "not applied",
                 "why": demo.headline({**r["out"], "verdict": r["verdict"]})}
 
     # ---- tools ----
     def list_jobs(self, verdict: str = "all", status: str = "todo") -> dict:
         df = self._live()
         if df.empty:
-            return {"count": 0, "jobs": [], "note": "用户还没有保存岗位"}
+            return {"count": 0, "jobs": [], "note": "The user has not saved any jobs yet"}
         if status in ("todo", "applied"):
             df = df[df["status"] == status]
         if verdict in ("apply", "confirm", "reject"):
@@ -118,14 +118,14 @@ class Toolbox:
     def get_job(self, job_id: str) -> dict:
         r = self._row(job_id)
         if r is None:
-            return {"error": f"没有 id 为 {job_id} 的岗位，先用 list_jobs 查 id"}
+            return {"error": f"No job with id {job_id}; call list_jobs to find ids"}
         out = r["out"]
         info = self._brief(r)
         info.update({
             "evidence": [{"what": demo.code_labels().get(e["code"], e["code"]), "quote": e["quote"]}
                          for e in out["evidence"]],
             "questions_for_hr": out["hr_questions"],
-            "user_override": (f"用户已手动改判，理由：{r['override_reason']}" if r["override"] else None),
+            "user_override": (f"Overridden by the user. Reason: {r['override_reason']}" if r["override"] else None),
             "text_excerpt": demo.short(r["raw_text"], 1500),
         })
         return info
@@ -147,7 +147,7 @@ class Toolbox:
             by_day.setdefault(x["due"].isoformat(), []).append({
                 "id": x["id"], "title": x["title"], "company": x["company"],
                 "verdict": demo.VERDICT_CN[x["verdict"]],
-                "kind": "截止日" if x["bucket"] == "deadline" else "建议投递日"})
+                "kind": "deadline" if x["bucket"] == "deadline" else "suggested date"})
         return {"from": self.today.isoformat(), "to": end.isoformat(), "per_day_limit": self.profile["per_day"],
                 "days": [{"date": d, "jobs": v} for d, v in sorted(by_day.items())],
                 "excluded_not_eligible": len(built["dropped"])}
@@ -155,7 +155,7 @@ class Toolbox:
     def hr_email_brief(self, job_id: str) -> dict:
         r = self._row(job_id)
         if r is None:
-            return {"error": f"没有 id 为 {job_id} 的岗位"}
+            return {"error": f"No job with id {job_id}"}
         out = r["out"]
         unclear = [{"what": demo.code_labels().get(e["code"], e["code"]), "quote": e["quote"]}
                    for e in out["evidence"] if demo.evidence_kind(e, out["field_severity"]) != "note"]
@@ -166,9 +166,9 @@ class Toolbox:
     def mark_applied(self, job_id: str) -> dict:
         r = self._row(job_id)
         if r is None:
-            return {"error": f"没有 id 为 {job_id} 的岗位"}
+            return {"error": f"No job with id {job_id}"}
         if r["status"] == "applied":
-            return {"ok": True, "note": "之前已经标记过"}
+            return {"ok": True, "note": "Already marked before"}
         self.mark_fn(r["id"])
         self.changed = True
         return {"ok": True, "marked": f"{r['title']}（{r['company']}）"}
@@ -177,11 +177,11 @@ class Toolbox:
         fn = {"list_jobs": self.list_jobs, "get_job": self.get_job, "plan_days": self.plan_days,
               "hr_email_brief": self.hr_email_brief, "mark_applied": self.mark_applied}.get(name)
         if fn is None:
-            return {"error": f"未知工具 {name}"}
+            return {"error": f"Unknown tool {name}"}
         try:
             return fn(**(args or {}))
         except TypeError as exc:
-            return {"error": f"参数不对：{exc}"}
+            return {"error": f"Bad arguments: {exc}"}
 
 
 # ---------------- 模型调用 ----------------
@@ -193,7 +193,7 @@ def deepseek_chat(messages: list[dict], tools: list[dict], timeout: float = 60.0
     """OpenAI 兼容的函数调用接口（DeepSeek deepseek-chat 支持）。返回 assistant message。"""
     key = extract.api_key()
     if not key:
-        raise RuntimeError("没有设置 DEEPSEEK_API_KEY")
+        raise RuntimeError("DEEPSEEK_API_KEY is not set")
     r = httpx.post(
         f"{extract.DEFAULT_BASE_URL.rstrip('/')}/chat/completions",
         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
@@ -225,11 +225,11 @@ def run(history: list[dict], toolbox: Toolbox, chat_fn: ChatFn | None = None,
             try:
                 args = json.loads(c["function"].get("arguments") or "{}")
             except json.JSONDecodeError:
-                args, result = {}, {"error": "arguments 不是合法 JSON"}
+                args, result = {}, {"error": "arguments are not valid JSON"}
             else:
                 result = toolbox.call(name, args)
             steps.append({"tool": name, "args": args, "result": result})
             messages.append({"role": "tool", "tool_call_id": c["id"],
                              "content": json.dumps(result, ensure_ascii=False, default=str)})
-    return {"reply": "这个问题需要的步骤太多，我先停在这里。可以把问题拆小一点再问。",
+    return {"reply": "This needs too many steps, so I stopped here. Try asking in smaller pieces.",
             "steps": steps, "messages": messages}

@@ -132,12 +132,12 @@ contradictions:
   - field: E
     when: EN
     with_codes: [ES]
-    note: 一处写不提供担保，另一处写可以担保
+    note: says both no sponsorship and sponsorship available
 
 # 语言要求（对应手册 L 类）
 language:
   - code: LC
-    label: 粤语必须
+    label: Cantonese required
     severity: reject          # 依赖 persona.cantonese
     condition: cantonese_limited
     downgrade_if_preferred: true
@@ -151,7 +151,7 @@ language:
       - '(廣東話|粵語|广东话|粤语)[^。]{0,12}(必須|必须|必需|要求)'
 
   - code: LCP
-    label: 粤语优先
+    label: Cantonese preferred
     severity: apply
     patterns:
       - '(?i)\bcantonese\b[^.]{0,40}\b(preferred|an?\s+advantage|preferable|a\s+plus|plus)\b'
@@ -159,7 +159,7 @@ language:
       - '(廣東話|粵語|广东话|粤语)[^。]{0,14}(優先|优先|加分|更佳)'
 
   - code: LZ
-    label: 要求中文但未指明粤语
+    label: Chinese required (Cantonese not specified)
     severity: apply          # 普通话满足"中文"；不得推断为粤语（手册边界）
     patterns:
       - '(?i)\b(good|fluent|proficient|excellent)\s+(in\s+|command\s+of\s+)?(written\s+|spoken\s+)?chinese\b'
@@ -171,7 +171,7 @@ language:
       - '中英文(良好|流利)'
 
   - code: LM
-    label: 普通话必须
+    label: Mandarin required
     severity: apply
     patterns:
       - '(?i)\b(fluent|good|proficient)\s+(in\s+)?(spoken\s+)?(mandarin|putonghua)\b'
@@ -181,7 +181,7 @@ language:
       - '普通话(口语|口語)'
 
   - code: LE
-    label: 仅要求英文
+    label: English only
     severity: apply
     patterns:
       - '(?i)\benglish\s+only\b'
@@ -190,7 +190,7 @@ language:
 # 身份 / 工作资格（对应手册 E 类）
 eligibility:
   - code: EP
-    label: 仅限永久居民
+    label: Permanent residents only
     severity: reject
     condition: non_permanent
     downgrade_if_preferred: true
@@ -202,7 +202,7 @@ eligibility:
       - '永久居民(身份)?(必須|必须|優先|优先|only)'
 
   - code: ER
-    label: 需合法工作权/HKID
+    label: Right to work / HKID required
     severity: confirm       # 学生签证的工作权因情况而异，不做判定
     patterns:
       - '(?i)\b(valid\s+)?(hkid|hong\s+kong\s+identity\s+card)\b'
@@ -213,7 +213,7 @@ eligibility:
       - '香港身份證|香港身份证'
 
   - code: ES
-    label: 提供签证担保
+    label: Visa sponsorship offered
     severity: apply
     patterns:
       - '(?i)\b(we|will|can)\s+(provide|offer|sponsor)\w*\s+(a\s+)?(work\s+)?visa\b'
@@ -222,7 +222,7 @@ eligibility:
       - '提供(工作)?簽證|提供(工作)?签证'
 
   - code: EN
-    label: 不提供签证担保
+    label: No visa sponsorship
     severity: reject
     condition: needs_sponsorship
     patterns:
@@ -233,14 +233,14 @@ eligibility:
       - '不代辦(簽證|签证)'
 
   - code: EL
-    label: 本地毕业生优先
+    label: Local graduates preferred
     severity: apply
     patterns:
       - '(?i)\b(local|hong\s+kong)\s+graduates?\s+(are\s+)?(preferred|given\s+priority)\b'
       - '本地畢業生(優先|优先)'
 
   - code: EA
-    label: 身份表述模糊
+    label: Unclear residency wording
     severity: confirm
     patterns:
       - '(?i)\beligib(le|ility)\s+to\s+work\b'
@@ -251,7 +251,7 @@ eligibility:
 # 毕业年份（对应手册 G 类）
 graduation:
   - code: GF
-    label: 应届/毕业班
+    label: Fresh / final-year graduates
     severity: apply
     require_marker: true      # "welcome / also considered" 不算限定届别，记 G0
     patterns:
@@ -263,7 +263,7 @@ graduation:
       - '畢業生|毕业生'
 
   - code: GY
-    label: 限定具体毕业年份
+    label: Specific graduation year
     severity: reject          # 依赖 persona.graduation_year，见 rules.py
     condition: grad_year_mismatch
     patterns:
@@ -274,7 +274,7 @@ graduation:
       - '(20\d{2})\s*年\s*(畢業生|毕业生)'
 
   - code: GR
-    label: 毕业 N 年内
+    label: Graduated within N years
     severity: apply
     patterns:
       - '(?i)\bwithin\s+\w+\s+years?\s+of\s+graduation\b'
@@ -283,7 +283,7 @@ graduation:
       - '毕业(后)?\s*\d+\s*年(内|內)'
 
   - code: GX
-    label: 实为经验门槛
+    label: Actually an experience requirement
     severity: reject
     downgrade_if_preferred: true   # "... is an advantage" 不构成门槛
     downgrade_if_exempt: true      # "fresh graduate will also be considered" 已豁免

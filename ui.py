@@ -15,6 +15,7 @@ import store
 
 LABELS = demo.code_labels()
 MUTED = "#6b7280"
+LEGEND = "Red = does not fit you　Yellow = unclear, check first　Blue = noted, does not affect the result"
 ASSETS = Path(__file__).with_name("assets")
 
 # 撑满容器宽度：新版 Streamlit 用 width="stretch"，旧版（<1.46 左右）只有 use_container_width。
@@ -113,11 +114,11 @@ def stat_cards(items: list[tuple]) -> None:
 def job_card_html(r) -> str:
     v = r["verdict"]
     d = plan_mod.parse_deadline(r["deadline"])
-    tags = [f'<span class="js-tag due">{d.month}月{d.day}日截止</span>' if d else '<span class="js-tag">滚动招聘</span>']
+    tags = [f'<span class="js-tag due">Due {d.day} {d:%b}</span>' if d else '<span class="js-tag">Rolling</span>']
     if r["status"] == store.STATUS_APPLIED:
-        tags.append(f'<span class="js-tag done">已投递 {html.escape(str(r["applied_at"]))}</span>')
+        tags.append(f'<span class="js-tag done">Applied {html.escape(str(r["applied_at"]))}</span>')
     if r["override"]:
-        tags.append('<span class="js-tag">已手动改判</span>')
+        tags.append('<span class="js-tag">Overridden by you</span>')
     return (
         f'<div class="js-card" style="--c:{demo.VERDICT_COLOR[v]}">'
         f'<div>{demo.verdict_badge(v, "0.8rem")}<span class="js-title">{html.escape(demo.short(r["title"], 80))}</span></div>'
@@ -148,14 +149,14 @@ def my_jobs(profile: dict) -> pd.DataFrame:
     outs = [analyze(t, persona) for t in df["raw_text"]]
     df = df.assign(out=outs, sys_verdict=[o["verdict"] for o in outs])
     df["verdict"] = df.apply(lambda r: r["override"] or r["sys_verdict"], axis=1)
-    df["company"] = df["company"].replace("", "（未写公司）")
+    df["company"] = df["company"].replace("", demo.NO_COMPANY)
     df["title"] = df.apply(lambda r: r["title"] or store.guess_title(r["raw_text"]), axis=1)
     return df
 
 
 def deadline_text(r) -> str:
     d = plan_mod.parse_deadline(r["deadline"])
-    return f"{d.month}月{d.day}日截止" if d else "滚动招聘"
+    return f"Due {d.day} {d:%b}" if d else "Rolling"
 
 
 headline = demo.headline
@@ -171,13 +172,13 @@ def evidence_html(out: dict) -> str:
         quotes.append(f'<div class="js-quote" style="--c:{color}"><b>{html.escape(LABELS.get(ev["code"], ev["code"]))}</b><br>'
                       f'“{html.escape(demo.short(ev["quote"], 220))}”</div>')
     if quotes:
-        parts.append('<div class="js-label">原文依据</div>' + "".join(quotes))
+        parts.append('<div class="js-label">EVIDENCE FROM THE POSTING</div>' + "".join(quotes))
     if out["hr_questions"]:
-        parts.append('<div class="js-label">可以这样问 HR</div>'
+        parts.append('<div class="js-label">QUESTIONS TO ASK HR</div>'
                      + "".join(f'<div class="js-ask">{html.escape(q)}</div>' for q in out["hr_questions"]))
     if out.get("injection"):
-        parts.append('<div class="js-label">注意</div><div class="js-ask">这条岗位里有疑似写给 AI 的指令，'
-                     '已忽略，不影响结论。</div>')
+        parts.append('<div class="js-label">NOTE</div><div class="js-ask">This posting contains lines that look like '
+                     'instructions to AI tools. They were ignored and do not affect the result.</div>')
     return "".join(parts)
 
 
@@ -187,52 +188,53 @@ def detail(r, profile: dict, key: str) -> None:
     left, right = st.columns([1.45, 1], gap="large")
     with left:
         st.markdown(demo.highlight_html(r["raw_text"], out, LABELS), unsafe_allow_html=True)
-        st.caption("红色 = 不符合你的条件　黄色 = 写得不清楚，需要确认　蓝色 = 记录一下，不影响结论")
+        st.caption(LEGEND)
     with right:
         info = (f'<div class="js-panel">{demo.verdict_badge(r["verdict"], "0.95rem")}'
                 f'<div style="font-weight:650;margin-top:10px;color:#191919">{html.escape(headline({**out, "verdict": r["verdict"]}))}</div>')
         if r["override"]:
-            info += (f'<div class="js-meta">你已手动改判，系统原结论是“{demo.VERDICT_CN[r["sys_verdict"]]}”。'
-                     f'理由：{html.escape(r["override_reason"] or "—")}</div>')
+            info += (f'<div class="js-meta">You overrode this. The system said "{demo.VERDICT_CN[r["sys_verdict"]]}". '
+                     f'Reason: {html.escape(r["override_reason"] or "—")}</div>')
         info += evidence_html(out)
-        link = f'　·　<a href="{html.escape(r["url"])}" target="_blank">原帖</a>' if r["url"] else ""
-        info += f'<div class="js-meta" style="margin-top:12px">{deadline_text(r)}　·　加入于 {r["crawled_at"]}{link}</div></div>'
+        link = f'　·　<a href="{html.escape(r["url"])}" target="_blank">Original post</a>' if r["url"] else ""
+        info += f'<div class="js-meta" style="margin-top:12px">{deadline_text(r)}　·　Added {r["crawled_at"]}{link}</div></div>'
         st.markdown(info, unsafe_allow_html=True)
 
         jid = r["id"]
         b1, b2, b3 = st.columns(3)
         if r["status"] == store.STATUS_APPLIED:
-            b1.button("✓ 已投递", key=f"ap_{key}", disabled=True, **FULL)
-        elif b1.button("标记已投递", key=f"ap_{key}", type="primary", **FULL):
+            b1.button("✓ Applied", key=f"ap_{key}", disabled=True, **FULL)
+        elif b1.button("Mark applied", key=f"ap_{key}", type="primary", **FULL):
             store.mark_applied(jid)
             st.rerun()
-        with b2.popover("改判", **FULL):
-            st.caption("系统只做初筛。问过 HR 或自己核实后，可以改判并写下理由。")
-            new = st.radio("改为", demo.VERDICTS, format_func=lambda v: f"{demo.VERDICT_ICON[v]} {demo.VERDICT_CN[v]}",
+        with b2.popover("Override", **FULL):
+            st.caption("The system only does a first screen. After checking with HR, you can change the result and record why.")
+            new = st.radio("Change to", demo.VERDICTS, format_func=lambda v: f"{demo.VERDICT_ICON[v]} {demo.VERDICT_CN[v]}",
                            horizontal=True, key=f"ov_{key}",
                            index=demo.VERDICTS.index(r["verdict"]))
-            why = st.text_input("理由（必填）", key=f"why_{key}", placeholder="例：HR 回复普通话可以")
-            if st.button("保存", key=f"ovs_{key}", disabled=not why.strip()):
+            why = st.text_input("Reason (required)", key=f"why_{key}", placeholder="e.g. HR confirmed Mandarin is fine")
+            if st.button("Save", key=f"ovs_{key}", disabled=not why.strip()):
                 store.update_job(jid, override="" if new == r["sys_verdict"] else new, override_reason=why.strip())
                 st.rerun()
-        if b3.button("移除", key=f"rm_{key}", **FULL):
+        if b3.button("Remove", key=f"rm_{key}", **FULL):
             store.update_job(jid, status=store.STATUS_REMOVED)
             st.rerun()
 
 
 def card_label(r) -> str:
     icon = demo.VERDICT_ICON[r["verdict"]]
-    status = "　· 已投递" if r["status"] == store.STATUS_APPLIED else ""
+    status = "　· Applied" if r["status"] == store.STATUS_APPLIED else ""
     return f"{icon} {demo.VERDICT_CN[r['verdict']]}　{demo.short(r['title'], 48)}　—　{demo.short(r['company'], 28)}　· {deadline_text(r)}{status}"
 
 
 def sidebar_footer(profile: dict) -> None:
     with st.sidebar:
-        st.markdown('<div class="js-side-k">我的画像</div>', unsafe_allow_html=True)
+        st.markdown('<div class="js-side-k">MY PROFILE</div>', unsafe_allow_html=True)
         st.markdown('<div class="js-prof">' + store.describe(profile).replace("　·　", "<br>") + "</div>",
                     unsafe_allow_html=True)
-        st.page_link("views/profile.py", label="修改画像", icon=":material/edit:")
+        st.page_link("views/profile.py", label="Edit profile", icon=":material/edit:")
         if extract.llm_available():
-            st.toggle("用 LLM 复核模糊表述", key="use_llm",
-                      help="规则判不了的模糊写法交给模型复核；模型只能把结论推向“需确认”，不能单独判“不符合”")
-        st.caption("画像和岗位只保存在本机。" + ("" if use_llm() else "当前为纯规则模式，可离线使用。"))
+            st.toggle("Use the LLM for ambiguous wording", key="use_llm",
+                      help="Wording the rules cannot settle is reviewed by the model. The model can only move a job "
+                           "to “Check first”; it can never mark a job “Not eligible” on its own.")
+        st.caption("Your profile and jobs stay on this machine." + ("" if use_llm() else " Rules-only mode: works offline."))

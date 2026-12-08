@@ -22,7 +22,7 @@ COLS = ["id", "keyword", "company", "title", "url", "raw_text", "deadline", "cra
 
 STATUS_TODO, STATUS_APPLIED, STATUS_REMOVED = "todo", "applied", "removed"
 
-DEFAULT_PROFILE = {**demo.PERSONAS["内地硕士（默认）"], "rolling_days": 14, "per_day": 3}
+DEFAULT_PROFILE = {**demo.PERSONAS[demo.DEFAULT_PERSONA], "rolling_days": 14, "per_day": 3}
 
 
 # ---------------- 画像 ----------------
@@ -53,10 +53,10 @@ def persona_of(p: dict) -> dict:
 
 def describe(p: dict) -> str:
     return "　·　".join([
-        "香港永久居民" if p["residency"] == "permanent" else "非永久居民",
-        {"fluent": "粤语流利", "limited": "粤语基础", "none": "不会粤语"}[p["cantonese"]],
-        f"{p['graduation_year']} 年毕业",
-        "需要签证担保" if p["needs_sponsorship"] else "无需签证担保",
+        "HK permanent resident" if p["residency"] == "permanent" else "Non-permanent resident",
+        {"fluent": "Fluent Cantonese", "limited": "Basic Cantonese", "none": "No Cantonese"}[p["cantonese"]],
+        f"Graduating {p['graduation_year']}",
+        "Needs visa sponsorship" if p["needs_sponsorship"] else "No sponsorship needed",
     ])
 
 
@@ -91,7 +91,8 @@ def add_job(company: str, title: str, raw: str, deadline: str = "", url: str = "
     row = {c: "" for c in COLS}
     row.update({
         "id": jid, "keyword": keyword, "company": company.strip(), "title": title.strip(), "url": url.strip(),
-        "raw_text": rules_mod.normalize(raw).strip(),  # 合并 PDF 断词，原文高亮才能对上 "deadline": deadline.strip() or "not stated",
+        "raw_text": rules_mod.normalize(raw).strip(),  # 合并 PDF 断词，原文高亮才能对上
+        "deadline": deadline.strip() or "not stated",
         "crawled_at": (added or dt.date.today()).isoformat(), "status": STATUS_TODO,
     })
     save_jobs(pd.concat([df, pd.DataFrame([row])], ignore_index=True))
@@ -137,9 +138,9 @@ def load_samples(persona: dict, n_each: int = 3) -> int:
     for i, (_, r) in enumerate(chosen.iterrows()):
         if r["raw_text"] in existing:
             continue
-        add_job(r["company"].replace("（未写公司）", ""), r["title"], r["raw_text"],
+        add_job(r["company"].replace(demo.NO_COMPANY, ""), r["title"], r["raw_text"],
                 deadline=str(r["deadline"]).replace("not stated", ""), url=str(r.get("url", "")),
-                keyword="示例", added=today - dt.timedelta(days=i % 6))
+                keyword="sample", added=today - dt.timedelta(days=i % 6))
         added += 1
     return added
 

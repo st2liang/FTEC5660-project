@@ -13,7 +13,7 @@ import demo  # noqa: E402
 import extract  # noqa: E402
 
 TODAY = dt.date(2026, 12, 7)
-PROFILE = {**demo.PERSONAS["内地硕士（默认）"], "rolling_days": 14, "per_day": 3}
+PROFILE = {**demo.PERSONAS[demo.DEFAULT_PERSONA], "rolling_days": 14, "per_day": 3}
 POSTS = [
     ("my-001", "Data Analyst", "Acme", "Data Analyst\nPython and SQL. English is our working language.", "2026-12-20"),
     ("my-002", "Audit Associate", "Big4", "Audit Associate\nMust be a Hong Kong permanent resident.", "not stated"),
@@ -24,7 +24,7 @@ POSTS = [
 def jobs_df():
     rows = []
     for jid, title, company, text, deadline in POSTS:
-        out = extract.analyze(text, persona=demo.PERSONAS["内地硕士（默认）"], use_llm=False)
+        out = extract.analyze(text, persona=demo.PERSONAS[demo.DEFAULT_PERSONA], use_llm=False)
         rows.append({"id": jid, "title": title, "company": company, "raw_text": text, "deadline": deadline,
                      "crawled_at": "2026-12-01", "status": "todo", "applied_at": "", "override": "",
                      "override_reason": "", "url": "", "out": out, "sys_verdict": out["verdict"],
@@ -57,7 +57,7 @@ def test_tools_reflect_rule_verdicts():
     tb, _ = box()
     listed = tb.list_jobs(verdict="all")
     by_id = {j["id"]: j["verdict"] for j in listed["jobs"]}
-    assert by_id == {"my-001": "可投", "my-002": "不符合", "my-003": "需确认"}
+    assert by_id == {"my-001": "Apply", "my-002": "Not eligible", "my-003": "Check first"}
     detail = tb.get_job("my-002")
     assert any("permanent resident" in e["quote"] for e in detail["evidence"])
     assert "error" in tb.get_job("nope")
@@ -100,7 +100,7 @@ def test_step_limit_stops_runaway_loop():
     tb, _ = box()
     looping = Script(*[{"content": "", "tool_calls": [call("list_jobs")]} for _ in range(10)])
     out = assistant.run([{"role": "user", "content": "hi"}], tb, chat_fn=looping, max_steps=3)
-    assert len(out["steps"]) == 3 and "步骤太多" in out["reply"]
+    assert len(out["steps"]) == 3 and "too many steps" in out["reply"]
 
 
 def test_bad_arguments_return_error_not_crash():
